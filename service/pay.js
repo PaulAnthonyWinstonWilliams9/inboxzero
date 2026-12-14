@@ -2,7 +2,7 @@
 // The page sends "account": a scrambled version (SHA-256) of the Gmail address the payment is for.
 //   GET  /                   is it set up, and is it using pretend or real money
 //   POST /paid    {account}  has this account paid
-//   POST /start   {account}  make a PayPal order, answer with PayPal's payment page
+//   POST /start   {account, by}  make a PayPal order, answer with PayPal's payment page. by: "card" shows the card form first
 //   POST /finish  {order}    take the payment, check it, remember the account
 const ACCOUNT = /^[0-9a-f]{64}$/, ORDER = /^[A-Z0-9]{10,30}$/;
 
@@ -34,12 +34,13 @@ async function paypal(env, path, { method = "POST", body, headers } = {}) {
   return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) };
 }
 
-async function start(env, account) {
+const FIRST = { card: "GUEST_CHECKOUT", paypal: "LOGIN" }; // which page PayPal opens with
+async function start(env, account, by) {
   if (await list(env, account)) return { paid: true };
   const r = await paypal(env, "/v2/checkout/orders", { headers: { "PayPal-Request-Id": crypto.randomUUID() }, body: {
     intent: "CAPTURE",
     purchase_units: [{ custom_id: account, description: "InboxZero full clean-up, one Gmail address", amount: { currency_code: env.CURRENCY, value: env.PRICE } }],
-    payment_source: { paypal: { experience_context: { brand_name: "InboxZero", user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING",
+    payment_source: { paypal: { experience_context: { brand_name: "InboxZero", user_action: "PAY_NOW", landing_page: Object.hasOwn(FIRST, by) ? FIRST[by] : "NO_PREFERENCE", shipping_preference: "NO_SHIPPING",
       return_url: env.SITE + "?pay=done", cancel_url: env.SITE + "?pay=cancelled" } } } } });
   const link = (r.data.links || []).find(l => l.rel === "payer-action" || l.rel === "approve");
   if (!r.ok || !link) throw new Error("PayPal did not make an order: " + r.status + " " + (r.data.name || ""));
@@ -79,7 +80,7 @@ export default {
         if (!ACCOUNT.test(body.account)) return say({ error: "bad-request" }, 400);
         if (url.pathname === "/paid") return say({ paid: await list(env, body.account) });
         if (!ready) return say({ error: "not-ready" }, 503);
-        return say(await start(env, body.account));
+        return say(await start(env, body.account, body.by));
       }
       if (url.pathname === "/finish") {
         if (!ORDER.test(body.order)) return say({ error: "bad-request" }, 400);

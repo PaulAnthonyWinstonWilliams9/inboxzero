@@ -334,3 +334,5 @@ body:has(#view-home:not([hidden])) .top{background:var(--sent);box-shadow:0 0 0 
 }
 #view-home{overflow-x:clip}
 .qr{display:block;width:min(100%,15rem);height:auto;margin:0 auto;background:#fff}
+.pay-buttons{display:grid;gap:.7rem}
+.pay-buttons .btn{width:100%;white-space:normal}

@@ -99,22 +99,24 @@
   const WAYS = [["PayPal", "With your PayPal account"], ["Card", "On PayPal’s page. In many countries you don’t need an account"]];
   function payScreen(title, intro) {
     const ready = payOn && box && !box.sample && account, msg = h("p", { role: "status" });
-    const pay = async phone => {
+    const pay = async by => {
+      const phone = by === "phone";
       const tab = phone ? null : window.open("", "_blank"); // has to open on the click itself, or browsers block it
       if (tab) tab.opener = null;
-      go.disabled = scan.disabled = true; msg.textContent = phone ? "Making your code" : "Opening PayPal";
+      for (const b of ways) b.disabled = true; msg.textContent = phone ? "Making your code" : "Opening PayPal";
       try {
-        const r = await payService("/start", { account });
+        const r = await payService("/start", { account, by });
         if (r.paid) { tab?.close(); return unlock("You’ve already paid", "Nothing was charged."); }
         if (tab) tab.location.replace(r.go);
         waitForPayment(r.go, phone, !!tab);
-      } catch { tab?.close(); go.disabled = scan.disabled = false; msg.textContent = "PayPal couldn’t be opened, and nothing was charged. Please try again in a moment."; }
+      } catch { tab?.close(); for (const b of ways) b.disabled = false; msg.textContent = "PayPal couldn’t be opened, and nothing was charged. Please try again in a moment."; }
     };
-    const go = btn(`Pay ${price} with PayPal`, "primary", () => pay(false)), scan = btn("Pay on my phone", "", () => pay(true));
-    scan.hidden = matchMedia("(pointer:coarse)").matches; // already on a phone
+    const ways = [btn(`Pay ${price} by card`, "primary big", () => pay("card")), btn(`Pay ${price} with PayPal`, "big", () => pay("paypal")), btn("Scan a code and pay on my phone", "big", () => pay("phone"))];
+    ways[2].hidden = matchMedia("(pointer:coarse)").matches; // already on a phone
     dialog(title, intro && h("p", {}, intro), h("p", {}, `The full clean-up is ${price}, paid once for one Gmail address. There’s no subscription.`),
-      h("ul", { class: "pay-ways" }, WAYS.map(([name, text]) => h("li", {}, h("b", {}, name), h("small", {}, text)))),
-      ready ? [h("p", { class: "fine" }, `For ${box.name}. PayPal opens in a new tab. Keep this page open, and it unlocks by itself when you’ve paid.`), msg, acts(btn(trial && freeLeft() ? "Use the free try" : "Not now", "", close), scan, go)]
+      !ready && h("ul", { class: "pay-ways" }, WAYS.map(([name, text]) => h("li", {}, h("b", {}, name), h("small", {}, text)))),
+      ready ? [h("div", { class: "pay-buttons" }, ways), msg, h("p", { class: "fine" }, `For ${box.name}. PayPal handles the payment in a new tab, and you don’t need a PayPal account to use a card in most countries. Keep this page open, and it unlocks by itself when you’ve paid.`),
+        acts(btn(trial && freeLeft() ? "Use the free try" : "Not now", "quiet", close))]
       : payOn ? [h("p", {}, "Connect your Gmail first, so the payment goes to the right address. You’ll see what can be cleared before you pay."), acts(btn("Close", "", close), btn("Connect Gmail", "primary", () => { close(); connect(false); }))]
       : [h("p", { class: "free-cut" }, "Payments aren’t open yet, so nothing can be charged today."), acts(btn("Close", "primary", close))]);
   }
