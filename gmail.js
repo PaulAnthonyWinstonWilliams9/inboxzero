@@ -17,20 +17,30 @@
     document.head.append(s);
   }));
 
-  async function signIn(clientId, scope, hint) {
-    await loadGoogle();
-    return new Promise((ok, no) => {
-      google.accounts.oauth2.initTokenClient({
-        client_id: clientId, scope, login_hint: hint || undefined, prompt: hint ? "" : "select_account",
-        callback: r => {
-          if (r.error) return no(fail("denied", "Google did not give access, so nothing was connected."));
-          if (!google.accounts.oauth2.hasGrantedAllScopes(r, ...scope.split(" "))) return no(fail("denied", "Gmail access was left unticked on Google’s page. Try again and tick the Gmail box."));
-          ok(r.access_token);
-        },
-        error_callback: e => no(fail(e.type, e.type === "popup_failed_to_open" ? "Your browser blocked Google’s sign-in window. Allow pop-ups for this site and try again." : "The Google sign-in window was closed before it finished."))
-      }).requestAccessToken();
-    });
+  // Signing in happens in this same tab: the page goes to Google, and Google sends the person back here.
+  // The address below must be listed under "Authorized redirect URIs" in the Google project.
+  const HERE = location.origin + location.pathname.replace(/index\.html$/, ""), NOTE = "inboxzero-signin";
+  function leaveForGoogle(clientId, scope, note, hint) {
+    const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, "0")).join("");
+    try { sessionStorage.setItem(NOTE, JSON.stringify({ ...note, state, scope })); }
+    catch { throw fail("storage", "Your browser is blocking this site from saving anything, so Google couldn’t send you back here. Allow site data for this page and try again."); }
+    const q = new URLSearchParams({ client_id: clientId, redirect_uri: HERE, response_type: "token", scope, state });
+    hint ? q.set("login_hint", hint) : q.set("prompt", "select_account");
+    location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + q);
   }
+  // Google's answer arrives after the # in the address. Take it out of the address bar straight away.
+  const answer = (() => {
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (!p.has("state") || !(p.has("access_token") || p.has("error"))) return null;
+    history.replaceState(null, "", location.pathname + location.search);
+    let note = null;
+    try { note = JSON.parse(sessionStorage.getItem(NOTE)); sessionStorage.removeItem(NOTE); } catch {}
+    if (!note || note.state !== p.get("state")) return { note: {}, error: fail("denied", "That sign-in couldn’t be matched to this page, so nothing was connected. Please try again.") };
+    if (p.has("error")) return { note, error: fail("denied", "Google did not give access, so nothing was connected.") };
+    const given = (p.get("scope") || "").split(" ");
+    if (!note.scope.split(" ").every(s => given.includes(s))) return { note, error: fail("denied", "Gmail access was left unticked on Google’s page. Try again and tick the Gmail box.") };
+    return { note, token: p.get("access_token"), full: given.includes(FULL) };
+  })();
 
   // What a sender's own headers say about how to unsubscribe.
   function unsubscribeInfo(header, post) {
@@ -55,8 +65,12 @@
 
   window.GmailMailbox = {
     prepare: () => loadGoogle().catch(() => {}),
-    async connect(clientId) {
-      let token = await signIn(clientId, MODIFY), email = "";
+    // Goes to Google. note is handed back by returned() when the person comes back.
+    connect: (clientId, note) => leaveForGoogle(clientId, MODIFY, note),
+    // null on an ordinary visit, otherwise { note, error } or { note, box }
+    returned: clientId => answer && { note: answer.note, error: answer.error, box: answer.token && GmailMailbox.open(clientId, answer.token, answer.full) },
+    open(clientId, token, full) {
+      let email = "";
 
       async function api(path, { method = "GET", body, signal } = {}) {
         for (let attempt = 0; ; attempt++) {
@@ -183,15 +197,12 @@
           }
           return "page";
         },
-        async allowPurge() {
-          const next = await signIn(clientId, MODIFY + " " + FULL, email), before = token;
-          token = next;
-          const who = await api("profile");
-          if (who.emailAddress !== email) { token = before; throw fail("denied", "That was a different Google account. Nothing was deleted."); }
-        },
+        canPurge: full,
+        allowPurge: note => leaveForGoogle(clientId, MODIFY + " " + FULL, note, email),
         purge: msgs => api("messages/batchDelete", { method: "POST", body: { ids: msgs.map(m => m.id) } }),
         disconnect: () => new Promise((ok, no) => {
           const t = setTimeout(() => no(new Error("timeout")), 8000);
+          google.accounts.oauth2.initTokenClient({ client_id: clientId, scope: MODIFY, callback() {} });
           google.accounts.oauth2.revoke(token, r => { clearTimeout(t); token = ""; r && r.successful === false && r.error !== "invalid_token" ? no(new Error(r.error)) : ok(); });
         })
       };

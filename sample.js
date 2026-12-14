@@ -59,7 +59,7 @@
         return { list: [...by.values()], partial: false };
       },
       async unsubscribe(s) { await wait(220); return s.how === "page" ? "page" : "sent"; },
-      async allowPurge() {}, async disconnect() {}
+      canPurge: true, async disconnect() {}
     };
   };
 })();

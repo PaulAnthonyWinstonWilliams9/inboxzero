@@ -98,12 +98,23 @@
       h("p", {}, "This site still has to be registered with Google before anyone can connect a real account. That’s a one-time step for the site’s owner."),
       h("p", {}, "The sample mailbox works in the same way, with made-up emails."),
       acts(btn("Close", "", close), btn("Try a sample mailbox", "primary", () => { close(); start(SampleMailbox()); })));
-    // Google's sign-in window cannot open when this page is shown inside another app's preview.
+    // Google's sign-in page cannot open when this page is shown inside another app's preview.
     if (window.self !== window.top) return dialog("Open this page in your browser",
-      h("p", {}, "Google’s sign-in window can’t open inside this preview. Open the page in your normal browser, then press the same button there."),
+      h("p", {}, "Google’s sign-in page can’t open inside this preview. Open the page in your normal browser, then press the same button there."),
       h("p", {}, "The address is ", h("strong", {}, location.origin + location.pathname)),
       acts(btn("Close", "primary", close)));
-    try { const b = await GmailMailbox.connect(clientId); trial = free; await start(b); } catch (e) { problem("Gmail wasn’t connected", e); }
+    try { GmailMailbox.connect(clientId, { free }); } catch (e) { problem("Gmail wasn’t connected", e); }
+  }
+
+  // Back from Google: carry straight on with the scan, or with emptying the Trash if that's what the trip was for.
+  async function comeBack() {
+    const r = GmailMailbox.returned(clientId);
+    if (!r) return;
+    trial = !!r.note.free;
+    if (r.error) return problem(r.note.purge ? "Nothing was deleted" : "Gmail wasn’t connected", r.error);
+    if (!await start(r.box) || !r.note.purge) return;
+    if (histKey !== r.note.purge) return dialog("Nothing was deleted", h("p", {}, "That was a different Google account. You’re now looking at that account’s mailbox."), acts(btn("Close", "primary", close)));
+    if (mail.some(m => m.cat === "trash")) emptyTrash();
   }
 
   async function start(b) {
@@ -123,6 +134,7 @@
     await loadHistory(); loadFree();
     $("account-name").textContent = box.sample ? "" : box.name; $("sample-note").hidden = !box.sample; $("disconnect").textContent = box.sample ? "Leave sample" : "Disconnect";
     show("dash"); render();
+    return true;
   }
   $("scan-cancel").onclick = () => scanStop.abort();
 
@@ -283,9 +295,11 @@
   }
 
   function emptyTrash() {
+    if (!box.canPurge) return dialog("Empty the Trash?", h("p", {}, "Deleting for good needs one extra permission from Google. We’ll take you to Google’s page and bring you straight back."),
+      h("p", {}, "Your mailbox is then scanned again, and you confirm before anything is deleted. Undo for earlier clean-ups ends when you leave this page."),
+      acts(btn("Go back", "", close), btn("Continue to Google", "primary", () => { try { box.allowPurge({ free: trial, purge: histKey }); } catch (e) { problem("Nothing was deleted", e); } })));
     const list = mail.filter(m => m.cat === "trash"), go = btn(`Delete ${emails(list.length)} for good`, "danger", async () => {
       go.disabled = true;
-      try { await box.allowPurge(); } catch (e) { return problem("Nothing was deleted", e); }
       const gone = new Set();
       const { done, error } = await inParts("Emptying Trash", list, p => box.purge(p), p => p.forEach(m => gone.add(m)));
       if (done) {
@@ -300,7 +314,6 @@
     });
     go.disabled = true;
     dialog("Empty the Trash?", h("p", {}, `This deletes ${emails(list.length)}, about ${size(sum(list))}. Nobody can bring them back, including Google.`),
-      !box.sample && h("p", {}, "Google will ask you for one extra permission, because deleting for good needs fuller access."),
       h("label", { class: "agree" }, h("input", { type: "checkbox", onchange: e => { go.disabled = !e.target.checked; } }), "I understand this can’t be undone"),
       acts(btn("Go back", "", close), go));
   }
@@ -453,5 +466,5 @@
   drawDrive(scene("free"), { inbox: 1.04e9, sent: .49e9, spam: .01e9, archived: .82e9 }, {}, full, "1.5 GB free again");
   slideshow();
   drawDrive($("drive-how"), { inbox: 1.04e9, sent: .49e9, spam: .01e9, archived: .82e9 }, {}, full, "1.5 GB free again");
-  if (new URLSearchParams(location.search).has("sample")) start(SampleMailbox());
+  if (new URLSearchParams(location.search).has("sample")) start(SampleMailbox()); else comeBack();
 })();
