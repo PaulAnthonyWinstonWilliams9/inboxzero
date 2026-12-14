@@ -8,7 +8,7 @@
   // Keeps settings typed into Cloudflare's own page (PAYPAL_CLIENT_ID and the secret PAYPAL_SECRET) when this is updated
   "keep_vars": true,
   "vars": {
-    "PAYPAL_MODE": "sandbox", // "sandbox" = pretend money, "live" = real money
+    "PAYPAL_MODE": "live", // "sandbox" = pretend money, "live" = real money
     "PRICE": "10.00",
     "CURRENCY": "USD",
     "SITE": "https://paulanthonywinstonwilliams9.github.io/inboxzero/"
