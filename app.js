@@ -85,11 +85,12 @@
   }
   const price = (window.INBOXZERO || {}).price || "$10";
   /* ---------- paying ----------
-     People pay on PayPal's own page and come back. The payment service checks the money arrived and remembers the account
-     by a scrambled version of its address. Hidden until paymentsOpen is true in config.js; opening the page with ?paytest shows it in this tab. */
+     People pay on PayPal's own page, in another tab or on their phone, while this page keeps the scan and waits. The payment service checks the money arrived and remembers the account
+     by a scrambled version of its address. Hidden until paymentsOpen is true in config.js; opening the page with ?paytest shows it in this tab.
+     ?paytest=2 (or 3, 4 ...) counts as someone who hasn't paid yet, so the same Gmail address can be tested again. */
   const PAY = (window.INBOXZERO || {}).payService, query = new URLSearchParams(location.search);
-  let payOn = !!PAY && (window.INBOXZERO || {}).paymentsOpen === true, account = "";
-  try { if (PAY && query.has("paytest")) sessionStorage.setItem("inboxzero-paytest", "1"); payOn = payOn || !!PAY && sessionStorage.getItem("inboxzero-paytest") === "1"; } catch {}
+  let payOn = !!PAY && (window.INBOXZERO || {}).paymentsOpen === true, account = "", payTest = "";
+  try { if (PAY && query.has("paytest")) sessionStorage.setItem("inboxzero-paytest", "#" + query.get("paytest")); payTest = PAY && sessionStorage.getItem("inboxzero-paytest") || ""; payOn = payOn || !!payTest; } catch {}
   async function payService(path, body) {
     const r = await fetch(PAY + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(25000) });
     if (!r.ok) throw new Error("payment service: " + r.status);
@@ -98,19 +99,52 @@
   const WAYS = [["PayPal", "With your PayPal account"], ["Card", "On PayPal’s page. In many countries you don’t need an account"]];
   function payScreen(title, intro) {
     const ready = payOn && box && !box.sample && account, msg = h("p", { role: "status" });
-    const go = btn(`Pay ${price} with PayPal`, "primary", async () => {
-      go.disabled = true; msg.textContent = "Opening PayPal";
+    const pay = async phone => {
+      const tab = phone ? null : window.open("", "_blank"); // has to open on the click itself, or browsers block it
+      if (tab) tab.opener = null;
+      go.disabled = scan.disabled = true; msg.textContent = phone ? "Making your code" : "Opening PayPal";
       try {
         const r = await payService("/start", { account });
-        if (r.paid) { trial = false; render(); return dialog("You’ve already paid", h("p", {}, "The full clean-up is open for this Gmail address. Nothing was charged."), acts(btn("Carry on", "primary", close))); }
-        location.assign(r.go);
-      } catch { go.disabled = false; msg.textContent = "PayPal couldn’t be opened, and nothing was charged. Please try again in a moment."; }
-    });
+        if (r.paid) { tab?.close(); return unlock("You’ve already paid", "Nothing was charged."); }
+        if (tab) tab.location.replace(r.go);
+        waitForPayment(r.go, phone, !!tab);
+      } catch { tab?.close(); go.disabled = scan.disabled = false; msg.textContent = "PayPal couldn’t be opened, and nothing was charged. Please try again in a moment."; }
+    };
+    const go = btn(`Pay ${price} with PayPal`, "primary", () => pay(false)), scan = btn("Pay on my phone", "", () => pay(true));
+    scan.hidden = matchMedia("(pointer:coarse)").matches; // already on a phone
     dialog(title, intro && h("p", {}, intro), h("p", {}, `The full clean-up is ${price}, paid once for one Gmail address. There’s no subscription.`),
       h("ul", { class: "pay-ways" }, WAYS.map(([name, text]) => h("li", {}, h("b", {}, name), h("small", {}, text)))),
-      ready ? [h("p", { class: "fine" }, `For ${box.name}. You’ll pay on PayPal’s page and come straight back, then connect Gmail once more.`), msg, acts(btn(trial && freeLeft() ? "Use the free try" : "Not now", "", close), go)]
+      ready ? [h("p", { class: "fine" }, `For ${box.name}. PayPal opens in a new tab. Keep this page open, and it unlocks by itself when you’ve paid.`), msg, acts(btn(trial && freeLeft() ? "Use the free try" : "Not now", "", close), scan, go)]
       : payOn ? [h("p", {}, "Connect your Gmail first, so the payment goes to the right address. You’ll see what can be cleared before you pay."), acts(btn("Close", "", close), btn("Connect Gmail", "primary", () => { close(); connect(false); }))]
       : [h("p", { class: "free-cut" }, "Payments aren’t open yet, so nothing can be charged today."), acts(btn("Close", "primary", close))]);
+  }
+  function unlock(title, text) {
+    trial = false; render();
+    dialog(title, cheer(), h("p", {}, `${text} The full clean-up is open for this Gmail address, and your mailbox is ready.`), acts(btn("Start cleaning", "primary", close)));
+  }
+  let waiting = null;
+  async function waitForPayment(go, phone, opened) {
+    const me = waiting = {}, mine = box, order = new URL(go).searchParams.get("token") || "", msg = h("p", { role: "status" }, "Waiting for your payment");
+    const check = async finish => { // /finish takes an approved payment even if PayPal's page was closed before it came back here
+      try { return (finish && order ? await payService("/finish", { order }) : await payService("/paid", { account })).paid === true; } catch { return false; }
+    };
+    const done = () => { if (waiting !== me || box !== mine) return; waiting = null; if (locked) { trial = false; render(); } else unlock("Payment received. Thank you!", ""); };
+    const now = btn("I’ve paid", "", async () => {
+      now.disabled = true; msg.textContent = "Checking with PayPal";
+      if (await check(true)) return done();
+      now.disabled = false; msg.textContent = "PayPal hasn’t confirmed a payment yet. If you’ve just paid, wait a moment and check again.";
+    });
+    const link = text => h("a", { href: go, target: "_blank", rel: "noopener noreferrer" }, text);
+    dialog(phone ? "Scan to pay on your phone" : "Finish paying on PayPal",
+      phone ? [h("p", {}, "Point your phone’s camera at this code and tap the link. Pay on PayPal’s page."), window.qrCode(go, "Code that opens PayPal’s payment page on your phone")]
+        : opened ? h("p", {}, "PayPal is open in another tab. ", link("Open it again"))
+        : h("p", {}, "Your browser stopped PayPal from opening. ", link("Open PayPal here")),
+      h("p", {}, "Keep this page open. It unlocks by itself when you’ve paid, and you won’t have to scan your mailbox again."), msg,
+      acts(btn("Go back", "", close), now));
+    for (let i = 1; i <= 300 && waiting === me && box === mine; i++) { // about 20 minutes
+      await new Promise(ok => setTimeout(ok, 4000));
+      if (waiting === me && box === mine && await check(i % 5 === 0)) return done();
+    }
   }
   // After a scan: someone who paid gets everything. Anyone else has the free try and can pay.
   async function checkPaid() {
@@ -133,7 +167,7 @@
     locked = true; dialog("Checking your payment", h("p", { role: "status" }, "This takes a few seconds. Please keep this page open."));
     let r = null; try { r = await payService("/finish", { order }); } catch {}
     locked = false;
-    if (r && r.paid) { tidy(); dialog("Payment received. Thank you!", cheer(), h("p", {}, "The full clean-up is now open for your Gmail address, on any device. Connect Gmail again to start."), acts(btn("Connect Gmail", "primary", () => connect(false)))); }
+    if (r && r.paid) { tidy(); dialog("Payment received. Thank you!", cheer(), h("p", {}, "Go back to the InboxZero page where you were cleaning. It unlocks by itself in a few seconds, and you can close this one."), h("p", { class: "fine" }, "Closed that page? Connect Gmail here instead. You won’t pay again."), acts(btn("Connect Gmail here", "", () => connect(false)), btn("Close this page", "primary", () => { window.close(); close(); }))); }
     else if (r && r.why === "not-approved") cancelled();
     else {
       const title = r && r.why === "pending" ? "PayPal is still checking the payment" : "We couldn’t confirm the payment yet", text = r && r.why === "pending" ? "This can take a while with some ways of paying. Please don’t pay again." : "Please don’t pay again yet. Check again in a moment.";
@@ -465,7 +499,8 @@
     if (box.sample) return;
     try {
       const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(box.name));
-      account = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+      const again = payTest.length > 1 ? await crypto.subtle.digest("SHA-256", new TextEncoder().encode(box.name + payTest)) : d;
+      account = [...new Uint8Array(again)].map(b => b.toString(16).padStart(2, "0")).join("");
       histKey = "inboxzero-" + [...new Uint8Array(d)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
       history = JSON.parse(localStorage.getItem(histKey)) || [];
     } catch { history = []; }

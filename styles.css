@@ -333,3 +333,4 @@ body:has(#view-home:not([hidden])) .top{background:var(--sent);box-shadow:0 0 0 
   .flap{margin-top:-1px}
 }
 #view-home{overflow-x:clip}
+.qr{display:block;width:min(100%,15rem);height:auto;margin:0 auto;background:#fff}
