@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 204" role="img"><title>Dusty the envelope, tossing mail into a bin</title><style>
+.arm,.leg{fill:none;stroke:#10233f;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.sweep{transform-origin:150px 122px;animation:sweep 1.5s ease-in-out infinite alternate}
+.puff{animation:puff 1.5s ease-out infinite alternate}
+.eyes{transform-origin:92px 117px;animation:blink 4.5s infinite}
+.hop{animation:hop .9s ease-in-out infinite alternate}
+.wink{animation:puff 1s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+@keyframes puff{from{opacity:.25}to{opacity:1}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes hop{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+.toss{animation:toss 1.8s ease-in infinite}
+.wob{transform-origin:186px 200px;animation:wob 1.6s ease-in-out infinite alternate}
+.t1,.t2,.t3{animation:tick 3s infinite}.t2{animation-delay:.4s}.t3{animation-delay:.8s}
+.shake{transform-origin:182px 124px;animation:wob .8s ease-in-out infinite alternate}
+@keyframes toss{0%{transform:translate(0,0) rotate(-12deg);opacity:1}35%{transform:translate(10px,-34px) rotate(10deg);opacity:1}85%{transform:translate(16px,82px) rotate(30deg);opacity:1}90%,100%{transform:translate(16px,90px) rotate(30deg);opacity:0}}
+@keyframes wob{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+@keyframes tick{0%,12%{opacity:0}20%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><path class="leg" d="M74 160v29M112 160v29"/><path d="M60 198c0-9 6-13 14-13h3v13zM98 198c0-9 6-13 14-13h3v13z" fill="#10233f" stroke="#10233f" stroke-width="4" stroke-linejoin="round"/><rect x="34" y="66" width="116" height="94" rx="13" fill="#fff" stroke="#10233f" stroke-width="6"/>
+<path d="M37 77c0-5 4-8 9-8h92c5 0 9 3 9 8l-48 25c-5 2.600-9 2.600-14 0z" fill="#f47230" stroke="#10233f" stroke-width="6" stroke-linejoin="round"/>
+<ellipse cx="57" cy="133" rx="8" ry="5" fill="#f9b79a"/><ellipse cx="127" cy="133" rx="8" ry="5" fill="#f9b79a"/><g class="eyes" fill="#10233f"><ellipse cx="74" cy="119" rx="6" ry="8"/><ellipse cx="110" cy="119" rx="6" ry="8"/><circle cx="76.500" cy="116" r="2.200" fill="#fff"/><circle cx="112.500" cy="116" r="2.200" fill="#fff"/></g><path d="M82 133q10 10 20 0" fill="none" stroke="#10233f" stroke-width="5" stroke-linecap="round"/><path class="arm" d="M34 118q-18 4-14 24"/><circle cx="21" cy="146" r="8" fill="#fff" stroke="#10233f" stroke-width="5"/><path class="arm" d="M150 118q10-4 12-18"/><circle cx="163" cy="94" r="8" fill="#fff" stroke="#10233f" stroke-width="5"/><g transform="translate(172 74)"><g class="toss"><g><rect x="-18.0" y="-12.0" width="36" height="24" rx="4" fill="#fff" stroke="#10233f" stroke-width="4"/><path d="M-16.0 -10.0L0 3 16.0 -10.0z" fill="#00b894" stroke="#10233f" stroke-width="4" stroke-linejoin="round"/></g></g></g><path d="M163 142h50l-5 57h-40z" fill="#6a4ce2" stroke="#10233f" stroke-width="5" stroke-linejoin="round"/><path d="M179 154l2 33M197 154l-2 33" stroke="#10233f" stroke-width="4" stroke-linecap="round"/><path d="M158 142h60" stroke="#10233f" stroke-width="7" stroke-linecap="round"/></svg>

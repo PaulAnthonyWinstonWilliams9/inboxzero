@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 204" role="img"><title>Dusty the envelope, sweeping</title><style>
+.arm,.leg{fill:none;stroke:#10233f;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.sweep{transform-origin:150px 122px;animation:sweep 1.5s ease-in-out infinite alternate}
+.puff{animation:puff 1.5s ease-out infinite alternate}
+.eyes{transform-origin:92px 117px;animation:blink 4.5s infinite}
+.hop{animation:hop .9s ease-in-out infinite alternate}
+.wink{animation:puff 1s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+@keyframes puff{from{opacity:.25}to{opacity:1}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes hop{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><path class="leg" d="M74 160v29M112 160v29"/><path d="M60 198c0-9 6-13 14-13h3v13zM98 198c0-9 6-13 14-13h3v13z" fill="#10233f" stroke="#10233f" stroke-width="4" stroke-linejoin="round"/><rect x="34" y="66" width="116" height="94" rx="13" fill="#fff" stroke="#10233f" stroke-width="6"/>
+<path d="M37 77c0-5 4-8 9-8h92c5 0 9 3 9 8l-48 25c-5 2.600-9 2.600-14 0z" fill="#f47230" stroke="#10233f" stroke-width="6" stroke-linejoin="round"/>
+<ellipse cx="57" cy="133" rx="8" ry="5" fill="#f9b79a"/><ellipse cx="127" cy="133" rx="8" ry="5" fill="#f9b79a"/><g class="eyes" fill="#10233f"><ellipse cx="74" cy="119" rx="6" ry="8"/><ellipse cx="110" cy="119" rx="6" ry="8"/><circle cx="76.500" cy="116" r="2.200" fill="#fff"/><circle cx="112.500" cy="116" r="2.200" fill="#fff"/></g>
+<path d="M82 133q10 10 20 0" fill="none" stroke="#10233f" stroke-width="5" stroke-linecap="round"/>
+<path class="arm" d="M34 118q-18 4-14 24"/><circle cx="21" cy="146" r="8" fill="#fff" stroke="#10233f" stroke-width="5"/>
+<g class="sweep"><g transform="translate(180 122)"><path d="M0-62V52" stroke="#10233f" stroke-width="11" stroke-linecap="round"/><path d="M0-62V52" stroke="#c98a4b" stroke-width="5" stroke-linecap="round"/>
+<path d="M-11 42h22l12 33h-46z" fill="#f2a600" stroke="#10233f" stroke-width="5" stroke-linejoin="round"/><path d="M-5 56l-3 16M5 56l3 16" stroke="#10233f" stroke-width="3" stroke-linecap="round"/><path d="M-11 46h22" stroke="#257de0" stroke-width="6"/></g><path class="arm" d="M150 122q12 12 28 4"/><circle cx="180" cy="124" r="8" fill="#fff" stroke="#10233f" stroke-width="5"/></g>
+<g class="puff" fill="#fff" stroke="#10233f" stroke-width="3.500"><circle cx="209" cy="180" r="5"/><circle cx="203" cy="163" r="3"/></g></svg>

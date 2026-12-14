@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InboxZero: clean up your Gmail in bulk</title>
+<meta name="author" content="Paul A W Williams">
+<meta name="description" content="Clean up Gmail in bulk. Pick whole categories, look them over, and move thousands of emails to Trash together. Your email never passes through our servers.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" id="brand"><img src="icon.svg" alt="" width="30" height="30">InboxZero</a>
+  <div class="top-right" id="account" hidden>
+    <span id="account-name"></span>
+    <button class="btn quiet" id="disconnect">Disconnect</button>
+  </div>
+</header>
+
+<main>
+  <section id="view-home">
+    <div class="hero">
+      <div class="hero-copy">
+        <h1>Clean out your Gmail in bulk</h1>
+        <p class="lead">Don’t delete emails one by one. Pick whole categories and move thousands of old emails to Trash together, then unsubscribe from the senders you’re tired of.</p>
+        <div class="cta">
+          <button class="btn primary big" data-act="connect">Connect Gmail</button>
+          <button class="btn big" data-act="free">Try it free: first 700 emails</button>
+        </div>
+        <p class="fine">The free try is one clean-up of up to 700 emails, once per Gmail address. You sign in with Google, and we never see your password.</p>
+        <p class="fine agree-line">By connecting, you agree to our <a href="terms.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a>.</p>
+      </div>
+      <div class="hero-drive" id="show" role="group" aria-label="How InboxZero cleans Gmail, in five pictures">
+        <ul class="slides" id="slides" tabindex="0" aria-label="Pictures, scroll sideways">
+          <li class="slide"><div class="stand"><img src="mascot-full.svg" alt="Dusty, the InboxZero mascot: a worried envelope beside a tall pile of mail" width="220" height="204"><p><strong>This is Dusty.</strong> Your Gmail is packed with years of old email.</p></div><div class="drive" data-scene="full" role="img"></div></li>
+          <li class="slide"><div class="stand"><img src="mascot-pick.svg" alt="Dusty ticking a checklist" width="220" height="204"><p><strong>Pick in bulk</strong> One tick can pick thousands of old emails. They’re the striped blocks.</p></div><div class="drive" data-scene="pick" role="img"></div></li>
+          <li class="slide"><div class="stand"><img src="mascot-trash.svg" alt="Dusty tossing mail into a bin" width="220" height="204"><p><strong>Move them all at once</strong> They wait in Trash for up to 30 days, so you can change your mind.</p></div><div class="drive" data-scene="trash" role="img"></div></li>
+          <li class="slide"><div class="stand"><img src="mascot-stop.svg" alt="Dusty holding up a no-more-mail sign" width="220" height="204"><p><strong>Stop senders in bulk</strong> Pick as many mailing lists as you like and ask them to stop.</p></div><div class="drive" data-scene="stop" role="img"></div></li>
+          <li class="slide"><div class="stand"><img src="mascot-happy.svg" alt="Dusty cheering" width="220" height="204"><p><strong>Start fresh</strong> Empty the Trash and the space is yours again.</p></div><div class="drive" data-scene="free" role="img"></div></li>
+        </ul>
+        <div class="show-nav"><div id="dots"></div><button class="btn quiet" id="show-play">Pause</button></div>
+        <ul class="legend" id="legend-home"></ul>
+      </div>
+    </div>
+
+    <div class="band" id="how">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li class="step">
+          <div class="how-pic">
+            <ul class="asks">
+              <li class="yes"><b>We ask to</b> sort and move your emails, and send unsubscribe requests</li>
+              <li class="no"><b>We never ask for</b> your password</li>
+              <li class="no"><b>We never keep</b> copies of your emails</li>
+            </ul>
+          </div>
+          <h3>1. Connect your Gmail</h3>
+          <p>Sign in on Google’s own page. Dusty counts your mail and shows how much space it takes up. Nothing is moved yet.</p>
+        </li>
+        <li class="step">
+          <div class="how-pic"><ul class="rows mini" aria-label="Example of choosing categories">
+            <li class="row on"><span class="name"><span class="tick yes"></span><span class="chip" style="--c:var(--promotions)"></span><b>Promotions</b></span><span class="num">3,800</span></li>
+            <li class="row on"><span class="name"><span class="tick yes"></span><span class="chip" style="--c:var(--social)"></span><b>Social</b></span><span class="num">650</span></li>
+            <li class="row"><span class="name"><span class="tick"></span><span class="chip" style="--c:var(--inbox)"></span><b>Inbox</b></span><span class="num">2,450</span></li>
+            <li class="row"><span class="name"><span class="tick"></span><span class="chip" style="--c:var(--sent)"></span><b>Sent</b></span><span class="num">1,200</span></li>
+          </ul></div>
+          <h3>2. Choose what goes</h3>
+          <p>One tick picks a whole category. Narrow it down by age, size or sender, and pick mailing lists to leave. Starred emails are kept unless you say otherwise.</p>
+        </li>
+        <li class="step">
+          <div class="how-pic done"><img src="mascot-happy.svg" alt="Dusty cheering" width="220" height="204" loading="lazy"><div class="drive" id="drive-how" role="img" aria-label="A hard drive with space freed"></div></div>
+          <h3>3. Review and clean up</h3>
+          <p>Keep any you want, then confirm once. The rest wait in your Gmail Trash for up to 30 days. Press Undo while the page is open, or empty the Trash to get the space back.</p>
+        </li>
+      </ol>
+    </div>
+
+    <section class="price" id="price" aria-labelledby="price-title">
+      <h2 id="price-title">Try it once for free, then pay once</h2>
+      <div class="plans">
+        <div class="plan">
+          <h3>Free try</h3>
+          <p class="cost">$0</p>
+          <p>One clean-up of up to 700 emails. Each Gmail address gets one.</p>
+          <button class="btn" data-act="free">Try it free</button>
+        </div>
+        <div class="plan">
+          <h3>Full clean-up</h3>
+          <p class="cost"><span data-price>$9</span> <small>once, coming soon</small></p>
+          <p>Clear as much as you like from one Gmail address. No subscription.</p>
+          <p class="fine">Until payments open, Connect Gmail does this at no charge.</p>
+          <button class="btn" id="how-pay">See the ways to pay</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="story" id="story" aria-labelledby="story-title">
+      <div>
+        <h2 id="story-title">Why I made this</h2>
+        <blockquote>
+          <p class="say">I had too much email, and I wanted to start over with a clean inbox.</p>
+          <p>So I made InboxZero to clean up my own Gmail, and it did just that. I hope it gives you a fresh start too.</p>
+        </blockquote>
+        <p class="by">Paul A W Williams</p>
+      </div>
+    </section>
+
+    <div class="safe">
+      <div class="safe-head">
+        <h2>Your email stays between you and Google</h2>
+        <img src="mascot-safe.svg" alt="Dusty holding a shield with a padlock on it" width="250" height="194" loading="lazy">
+      </div>
+      <ul>
+        <li><strong>No copies.</strong> The page talks to Gmail straight from your browser. Your emails never reach a server of ours.</li>
+        <li><strong>No surprises.</strong> You confirm every clean-up, and you can undo it while the page is open.</li>
+        <li><strong>No replies to spam.</strong> Unsubscribing from spam tells the sender your address works, so we leave those senders out. You can clear spam out instead.</li>
+        <li><strong>No leftovers.</strong> Disconnect removes this site’s access to your Google account.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="view-scan" hidden>
+    <div class="scan">
+      <div class="scan-stack"><img src="mascot.svg" alt="" width="220" height="204"><div class="drive" id="drive-scan" role="img" aria-label="A hard drive filled with email"></div></div>
+      <h1 id="scan-title">Counting your mail</h1>
+      <p id="scan-text" role="status">Getting started</p>
+      <progress id="scan-bar" max="1" value="0" aria-label="Scan progress"></progress>
+      <button class="btn" id="scan-cancel">Cancel</button>
+    </div>
+  </section>
+
+  <section id="view-dash" hidden>
+    <p class="notice" id="sample-note" hidden>This is a sample mailbox with made-up emails. Try anything you like.</p>
+    <p class="notice" id="free-note" role="status" hidden></p>
+    <div class="dash">
+      <aside>
+        <div class="drive" id="drive-dash" role="img" aria-label="A hard drive filled with email"></div>
+        <ul class="legend" id="legend-dash"></ul>
+        <p class="drive-cap" id="drive-cap"></p>
+        <dl class="totals">
+          <div><dt>Emails scanned</dt><dd id="t-count"></dd></div>
+          <div><dt>Space used, about</dt><dd id="t-size"></dd></div>
+          <div><dt>Cleared so far, about</dt><dd id="t-cleared"></dd></div>
+        </dl>
+      </aside>
+
+      <div class="work">
+        <div class="tabs" role="tablist" aria-label="Ways to clean">
+          <button role="tab" id="tab-clean" aria-controls="panel-clean" aria-selected="true">Clear out emails</button>
+          <button role="tab" id="tab-subs" aria-controls="panel-subs" aria-selected="false" tabindex="-1">Unsubscribe</button>
+        </div>
+
+        <div id="panel-subs" role="tabpanel" aria-labelledby="tab-subs" hidden>
+          <h1>Who should stop writing?</h1>
+          <p class="fine intro">Everyone who sent you mailing-list email in the past year.</p>
+          <div class="spam-note" id="spam-note"></div>
+          <div id="subs-wait" hidden><p id="subs-text" role="status"></p><progress id="subs-bar" max="1" value="0" aria-label="Search progress"></progress></div>
+          <div id="subs-list" hidden>
+            <div class="rows-head"><label><input type="checkbox" id="subs-all"> Select all</label><span>Emails</span><span>Latest</span></div>
+            <ul class="rows" id="subs-rows"></ul>
+          </div>
+          <div id="subs-none" hidden></div>
+        </div>
+
+        <div id="panel-clean" role="tabpanel" aria-labelledby="tab-clean">
+        <h1>What should go?</h1>
+        <p class="fine intro bulk">Clean in bulk: tick a category to pick all the emails shown for it at once.</p>
+        <form class="filters" id="filters">
+          <label>Age
+            <select id="f-age"><option value="0">Any age</option><option value="1">Older than 6 months</option><option value="2">Older than 1 year</option><option value="3">Older than 2 years</option><option value="4">Older than 5 years</option></select></label>
+          <label>Size
+            <select id="f-size"><option value="0">Any size</option><option value="3">Over 1 MB</option><option value="4">Over 5 MB</option><option value="5">Over 10 MB</option></select></label>
+          <label class="grow">Sender
+            <span class="joined"><input id="f-from" type="text" placeholder="Name or address" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn" id="f-find">Find</button></span></label>
+          <div class="checks">
+            <label><input type="checkbox" id="f-att"> Only emails with attachments</label>
+            <label><input type="checkbox" id="f-star" checked> Always keep starred emails</label>
+            <button type="button" class="link" id="f-clear" hidden>Clear filters</button>
+          </div>
+          <p class="form-msg" id="f-msg" role="status"></p>
+        </form>
+
+        <div class="rows-head"><label><input type="checkbox" id="all"> Select all</label><span>Emails</span><span>Space</span></div>
+        <ul class="rows" id="rows"></ul>
+        <p class="fine">Drafts, snoozed and scheduled emails are never included. Space figures are estimates.</p>
+        </div>
+
+        <div class="hist">
+          <h2>Clean-up history</h2>
+          <div id="history"></div>
+        </div>
+      </div>
+    </div>
+    <div class="bar" id="bar"><p id="bar-text" role="status"></p><button class="btn primary" id="review">Review</button><button class="btn primary" id="unsub" hidden>Unsubscribe</button></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-about">
+      <a class="brand" href="./"><img src="icon.svg" alt="" width="30" height="30">InboxZero</a>
+      <p>Clear out old Gmail in bulk, leave mailing lists, and start over with a clean inbox.</p>
+      <p><strong>Created by Paul A W Williams</strong></p>
+    </div>
+    <nav class="foot-col" id="foot-nav" aria-label="About InboxZero">
+      <h2>InboxZero</h2>
+      <a href="#how">How it works</a>
+      <a href="#price">Price</a>
+      <a href="#story">Why I made this</a>
+    </nav>
+    <nav class="foot-col" aria-label="Your data">
+      <h2>Your data</h2>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms of Service</a>
+      <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Remove access in Google</a>
+    </nav>
+    <div class="foot-col">
+      <h2>Contact</h2>
+      <a href="mailto:megabitzco@outlook.com?subject=InboxZero">megabitzco@outlook.com</a>
+    </div>
+  </div>
+  <div class="foot-end">
+    <p>© 2026 Paul A W Williams</p>
+    <p>InboxZero is an independent tool. It is not made or endorsed by Google. Gmail is a trademark of Google LLC.</p>
+  </div>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dlg-title"><div id="dlg-body"></div></dialog>
+
+<script src="config.js"></script>
+<script src="sample.js"></script>
+<script src="gmail.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
