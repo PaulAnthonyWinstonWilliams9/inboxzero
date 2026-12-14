@@ -83,7 +83,7 @@
     freeUsed = Math.min(FREE, freeUsed + count);
     if (histKey) try { localStorage.setItem(histKey + "-free", freeUsed); } catch {}
   }
-  const price = (window.INBOXZERO || {}).price || "$9";
+  const price = (window.INBOXZERO || {}).price || "$10";
   const WAYS = [["Apple Pay", "On iPhone, iPad and Mac"], ["Google Pay", "On Android phones and in Chrome"], ["Scan to pay", "Point your phone’s camera at a code on your computer screen"], ["Card", "Any major credit or debit card"]];
   const payScreen = title => dialog(title, h("p", {}, `The full clean-up is ${price}, paid once for one Gmail address. There’s no subscription.`),
     h("ul", { class: "pay-ways" }, WAYS.map(([name, text]) => h("li", {}, h("b", {}, name), h("small", {}, text)))),

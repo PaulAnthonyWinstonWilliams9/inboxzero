@@ -1,0 +1,16 @@
+// Cloudflare reads this file to run the payment service in service/pay.js. The web page itself is on GitHub Pages.
+{
+  "name": "inboxzero-pay",
+  "main": "service/pay.js",
+  "compatibility_date": "2026-06-01",
+  "durable_objects": { "bindings": [{ "name": "PAID", "class_name": "PaidList" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PaidList"] }],
+  // Keeps settings typed into Cloudflare's own page (PAYPAL_CLIENT_ID and the secret PAYPAL_SECRET) when this is updated
+  "keep_vars": true,
+  "vars": {
+    "PAYPAL_MODE": "sandbox", // "sandbox" = pretend money, "live" = real money
+    "PRICE": "10.00",
+    "CURRENCY": "USD",
+    "SITE": "https://paulanthonywinstonwilliams9.github.io/inboxzero/"
+  }
+}
