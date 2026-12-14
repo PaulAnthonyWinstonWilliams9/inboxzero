@@ -84,10 +84,63 @@
     if (histKey) try { localStorage.setItem(histKey + "-free", freeUsed); } catch {}
   }
   const price = (window.INBOXZERO || {}).price || "$10";
-  const WAYS = [["Apple Pay", "On iPhone, iPad and Mac"], ["Google Pay", "On Android phones and in Chrome"], ["Scan to pay", "Point your phone’s camera at a code on your computer screen"], ["Card", "Any major credit or debit card"]];
-  const payScreen = title => dialog(title, h("p", {}, `The full clean-up is ${price}, paid once for one Gmail address. There’s no subscription.`),
-    h("ul", { class: "pay-ways" }, WAYS.map(([name, text]) => h("li", {}, h("b", {}, name), h("small", {}, text)))),
-    h("p", { class: "free-cut" }, "Payments aren’t open yet, so nothing can be charged today."), acts(btn("Close", "primary", close)));
+  /* ---------- paying ----------
+     People pay on PayPal's own page and come back. The payment service checks the money arrived and remembers the account
+     by a scrambled version of its address. Hidden until paymentsOpen is true in config.js; opening the page with ?paytest shows it in this tab. */
+  const PAY = (window.INBOXZERO || {}).payService, query = new URLSearchParams(location.search);
+  let payOn = !!PAY && (window.INBOXZERO || {}).paymentsOpen === true, account = "";
+  try { if (PAY && query.has("paytest")) sessionStorage.setItem("inboxzero-paytest", "1"); payOn = payOn || !!PAY && sessionStorage.getItem("inboxzero-paytest") === "1"; } catch {}
+  async function payService(path, body) {
+    const r = await fetch(PAY + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(25000) });
+    if (!r.ok) throw new Error("payment service: " + r.status);
+    return r.json();
+  }
+  const WAYS = [["PayPal", "With your PayPal account"], ["Card", "On PayPal’s page. In many countries you don’t need an account"]];
+  function payScreen(title, intro) {
+    const ready = payOn && box && !box.sample && account, msg = h("p", { role: "status" });
+    const go = btn(`Pay ${price} with PayPal`, "primary", async () => {
+      go.disabled = true; msg.textContent = "Opening PayPal";
+      try {
+        const r = await payService("/start", { account });
+        if (r.paid) { trial = false; render(); return dialog("You’ve already paid", h("p", {}, "The full clean-up is open for this Gmail address. Nothing was charged."), acts(btn("Carry on", "primary", close))); }
+        location.assign(r.go);
+      } catch { go.disabled = false; msg.textContent = "PayPal couldn’t be opened, and nothing was charged. Please try again in a moment."; }
+    });
+    dialog(title, intro && h("p", {}, intro), h("p", {}, `The full clean-up is ${price}, paid once for one Gmail address. There’s no subscription.`),
+      h("ul", { class: "pay-ways" }, WAYS.map(([name, text]) => h("li", {}, h("b", {}, name), h("small", {}, text)))),
+      ready ? [h("p", { class: "fine" }, `For ${box.name}. You’ll pay on PayPal’s page and come straight back, then connect Gmail once more.`), msg, acts(btn(trial && freeLeft() ? "Use the free try" : "Not now", "", close), go)]
+      : payOn ? [h("p", {}, "Connect your Gmail first, so the payment goes to the right address. You’ll see what can be cleared before you pay."), acts(btn("Close", "", close), btn("Connect Gmail", "primary", () => { close(); connect(false); }))]
+      : [h("p", { class: "free-cut" }, "Payments aren’t open yet, so nothing can be charged today."), acts(btn("Close", "primary", close))]);
+  }
+  // After a scan: someone who paid gets everything. Anyone else has the free try and can pay.
+  async function checkPaid() {
+    if (!payOn || box.sample || !account) return;
+    const wanted = !trial; let paid = false, failed = false;
+    try { paid = (await payService("/paid", { account })).paid === true; } catch { failed = true; }
+    trial = !paid; loadFree();
+    if (paid || !wanted) return;
+    return () => failed
+      ? dialog("We couldn’t check your payment", h("p", {}, "The payment service didn’t answer. If you’ve paid, you won’t need to pay again."),
+          acts(btn("Carry on with the free try", "", close), btn("Check again", "primary", async () => { close(); trial = false; const next = await checkPaid(); render(); if (next) next(); })))
+      : payScreen("Your mailbox is ready to clean", `We found ${emails(mail.length)}, about ${size(sum(mail))}.`);
+  }
+  // Back from PayPal. The order stays in the address until there is a clear answer, so a reload is safe.
+  async function payReturn() {
+    const how = query.get("pay"), order = query.get("token"), tidy = () => window.history.replaceState(null, "", location.pathname);
+    if (how !== "done" && how !== "cancelled" || !PAY) return false;
+    const cancelled = () => { tidy(); dialog("Nothing was paid", h("p", {}, "You left PayPal before the payment finished, so nothing was charged."), acts(btn("Close", "primary", close))); };
+    if (how === "cancelled" || !order) { cancelled(); return true; }
+    locked = true; dialog("Checking your payment", h("p", { role: "status" }, "This takes a few seconds. Please keep this page open."));
+    let r = null; try { r = await payService("/finish", { order }); } catch {}
+    locked = false;
+    if (r && r.paid) { tidy(); dialog("Payment received. Thank you!", cheer(), h("p", {}, "The full clean-up is now open for your Gmail address, on any device. Connect Gmail again to start."), acts(btn("Connect Gmail", "primary", () => connect(false)))); }
+    else if (r && r.why === "not-approved") cancelled();
+    else {
+      const title = r && r.why === "pending" ? "PayPal is still checking the payment" : "We couldn’t confirm the payment yet", text = r && r.why === "pending" ? "This can take a while with some ways of paying. Please don’t pay again." : "Please don’t pay again yet. Check again in a moment.";
+      dialog(title, h("p", {}, text), contactUs(title, `${text}\nPayPal order: ${order}`), acts(btn("Check again", "primary", payReturn)));
+    }
+    return true;
+  }
   const freeOver = () => payScreen("You’ve used your free clean-up");
 
   /* ---------- connecting ---------- */
@@ -131,9 +184,10 @@
       box = null; show("home"); if (!scanStop.signal.aborted) problem("The scan didn’t finish", e); return;
     }
     capacity = sum(mail) || 1; picked = new Set(); resetFilters(); resetSubs();
-    await loadHistory(); loadFree();
+    await loadHistory(); loadFree(); const ask = await checkPaid();
     $("account-name").textContent = box.sample ? "" : box.name; $("sample-note").hidden = !box.sample; $("disconnect").textContent = box.sample ? "Leave sample" : "Disconnect";
     show("dash"); render();
+    if (ask) ask();
     return true;
   }
   $("scan-cancel").onclick = () => scanStop.abort();
@@ -203,7 +257,7 @@
     $("t-cleared").textContent = size(history.filter(x => x.state !== "restored" && x.state !== "emptied").reduce((t, x) => t + x.bytes, 0));
     $("bar-text").textContent = sel.length ? `${emails(sel.length)} selected, about ${size(sum(sel))}` : "Tick a category to begin";
     $("free-note").hidden = !trial;
-    if (trial) $("free-note").textContent = freeLeft() ? `Free try: you have one clean-up of up to ${emails(freeLeft())}.` : "This Gmail address has used its free clean-up.";
+    if (trial) $("free-note").replaceChildren(freeLeft() ? `Free try: you have one clean-up of up to ${emails(freeLeft())}.` : "This Gmail address has used its free clean-up.", ...(payOn ? [" ", h("button", { class: "link", type: "button", onclick: () => payScreen("Clear as much as you like") }, `Get the full clean-up for ${price}`)] : []));
     $("review").disabled = !sel.length; $("review").hidden = tab === "subs"; $("unsub").hidden = tab !== "subs";
     if (tab === "subs") renderSubs();
     renderHistory();
@@ -407,10 +461,11 @@
 
   /* ---------- history: dates and totals only, kept in this browser ---------- */
   async function loadHistory() {
-    undo.clear(); history = []; histKey = null;
+    undo.clear(); history = []; histKey = null; account = "";
     if (box.sample) return;
     try {
       const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(box.name));
+      account = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
       histKey = "inboxzero-" + [...new Uint8Array(d)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
       history = JSON.parse(localStorage.getItem(histKey)) || [];
     } catch { history = []; }
@@ -466,5 +521,5 @@
   drawDrive(scene("free"), { inbox: 1.04e9, sent: .49e9, spam: .01e9, archived: .82e9 }, {}, full, "1.5 GB free again");
   slideshow();
   drawDrive($("drive-how"), { inbox: 1.04e9, sent: .49e9, spam: .01e9, archived: .82e9 }, {}, full, "1.5 GB free again");
-  if (new URLSearchParams(location.search).has("sample")) start(SampleMailbox()); else comeBack();
+  if (new URLSearchParams(location.search).has("sample")) start(SampleMailbox()); else payReturn().then(was => was || comeBack());
 })();
