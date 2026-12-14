@@ -207,7 +207,9 @@ select,input[type=text]{font:inherit;font-weight:400;font-size:1rem;color:var(--
 .hist li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.3rem 1rem;padding:.75rem 0;border-top:1px solid var(--line)}
 .hist small{display:block;color:var(--ink-2);font-size:.9rem}
 
-.bar{position:sticky;bottom:0;background:var(--ink);color:#fff;display:flex;justify-content:center;align-items:center;gap:1.5rem;padding:.8rem clamp(1rem,4vw,2.5rem);z-index:2}
+/* sits at the end of the card. Once something is ticked it stays in view, so the button is never far away */
+.bar{background:var(--ink);color:#fff;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1.8rem;padding:.8rem .8rem .8rem 1.2rem;z-index:2}
+.bar:has(.btn:not([hidden]):not(:disabled)){position:sticky;bottom:.8rem}
 .bar .btn{background:#fff;color:var(--ink);border-color:#fff}
 .bar .btn:hover{background:var(--ground)}
 
@@ -262,7 +264,6 @@ dialog::backdrop{background:rgb(16 35 63/.55)}
   #rows .name small{display:none}
   .filters>label{flex:1 1 8rem}
   .filters .grow{flex-basis:100%}
-  .bar{justify-content:space-between}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
