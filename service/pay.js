@@ -1,8 +1,9 @@
 // InboxZero's payment service (a Cloudflare Worker). It never sees an email, a Gmail sign-in or a card.
 // The page sends "account": a scrambled version (SHA-256) of the Gmail address the payment is for.
-//   GET  /                   is it set up, and is it using pretend or real money
+//   GET  /                   is it set up, pretend or real money, and the public PayPal client ID that pay.html shows its buttons with
 //   POST /paid    {account}  has this account paid
-//   POST /start   {account, by}  make a PayPal order, answer with PayPal's payment page. by: "card" shows the card form first
+//   POST /start   {account, by}  make a PayPal order, answer with PayPal's payment page. by: "card" shows the card form first.
+//                 by: "buttons" is for PayPal's own buttons on pay.html: answers with the order number only
 //   POST /finish  {order}    take the payment, check it, remember the account
 const ACCOUNT = /^[0-9a-f]{64}$/, ORDER = /^[A-Z0-9]{10,30}$/;
 
@@ -37,9 +38,16 @@ async function paypal(env, path, { method = "POST", body, headers } = {}) {
 const FIRST = { card: "GUEST_CHECKOUT", paypal: "LOGIN" }; // which page PayPal opens with
 async function start(env, account, by) {
   if (await list(env, account)) return { paid: true };
+  const unit = { custom_id: account, description: "InboxZero full clean-up, one Gmail address", amount: { currency_code: env.CURRENCY, value: env.PRICE } };
+  if (by === "buttons") {
+    const r = await paypal(env, "/v2/checkout/orders", { headers: { "PayPal-Request-Id": crypto.randomUUID() }, body: { intent: "CAPTURE", purchase_units: [unit],
+      application_context: { brand_name: "InboxZero", shipping_preference: "NO_SHIPPING", user_action: "PAY_NOW" } } });
+    if (!r.ok || !r.data.id) throw new Error("PayPal did not make an order: " + r.status + " " + (r.data.name || ""));
+    return { paid: false, order: r.data.id };
+  }
   const r = await paypal(env, "/v2/checkout/orders", { headers: { "PayPal-Request-Id": crypto.randomUUID() }, body: {
     intent: "CAPTURE",
-    purchase_units: [{ custom_id: account, description: "InboxZero full clean-up, one Gmail address", amount: { currency_code: env.CURRENCY, value: env.PRICE } }],
+    purchase_units: [unit],
     payment_source: { paypal: { experience_context: { brand_name: "InboxZero", user_action: "PAY_NOW", landing_page: Object.hasOwn(FIRST, by) ? FIRST[by] : "NO_PREFERENCE", shipping_preference: "NO_SHIPPING",
       return_url: env.SITE + "?pay=done", cancel_url: env.SITE + "?pay=cancelled" } } } } });
   const link = (r.data.links || []).find(l => l.rel === "payer-action" || l.rel === "approve");
@@ -71,7 +79,7 @@ export default {
     const say = (data, status = 200) => Response.json(data, { status, headers });
     const ready = !!(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
-    if (request.method === "GET" && url.pathname === "/") return say({ service: "InboxZero payments", ready, money: env.PAYPAL_MODE === "live" ? "real" : "pretend", price: env.PRICE, currency: env.CURRENCY });
+    if (request.method === "GET" && url.pathname === "/") return say({ service: "InboxZero payments", ready, money: env.PAYPAL_MODE === "live" ? "real" : "pretend", price: env.PRICE, currency: env.CURRENCY, clientId: env.PAYPAL_CLIENT_ID || "" });
     if (request.method !== "POST") return say({ error: "not-found" }, 404);
     if (request.headers.get("Origin") !== site) return say({ error: "wrong-site" }, 403);
     const body = await request.json().catch(() => null) || {};
