@@ -11,6 +11,7 @@
     "PAYPAL_MODE": "live", // "sandbox" = pretend money, "live" = real money
     "PRICE": "10.00",
     "CURRENCY": "USD",
-    "SITE": "https://paulanthonywinstonwilliams9.github.io/inboxzero/"
+    "SITE": "https://inboxzer0.org/",
+    "OLD_SITE": "https://paulanthonywinstonwilliams9.github.io/inboxzero/"
   }
 }

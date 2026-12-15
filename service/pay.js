@@ -90,8 +90,10 @@ async function payPage(env) {
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url), site = new URL(env.SITE).origin;
-    const headers = { "Access-Control-Allow-Origin": site, "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET, POST", Vary: "Origin", "Cache-Control": "no-store" };
+    // OLD_SITE: the site's earlier address, still accepted while visitors move over to the new one
+    const url = new URL(request.url), site = new URL(env.SITE).origin, from = request.headers.get("Origin") || "";
+    const ours = [site, env.OLD_SITE && new URL(env.OLD_SITE).origin].filter(Boolean);
+    const headers = { "Access-Control-Allow-Origin": ours.includes(from) ? from : site, "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET, POST", Vary: "Origin", "Cache-Control": "no-store" };
     const say = (data, status = 200) => Response.json(data, { status, headers });
     const ready = !!(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
@@ -99,7 +101,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/") return say({ service: "InboxZero payments", ready, money: env.PAYPAL_MODE === "live" ? "real" : "pretend", price: env.PRICE, currency: env.CURRENCY, clientId: env.PAYPAL_CLIENT_ID || "" });
     if (request.method !== "POST") return say({ error: "not-found" }, 404);
     // the site itself, or the payment page served from here
-    if (request.headers.get("Origin") !== site && request.headers.get("Origin") !== url.origin) return say({ error: "wrong-site" }, 403);
+    if (!ours.includes(from) && from !== url.origin) return say({ error: "wrong-site" }, 403);
     const body = await request.json().catch(() => null) || {};
     try {
       if (url.pathname === "/paid" || url.pathname === "/start") {
