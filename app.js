@@ -102,7 +102,8 @@
     // The payment page gets the scrambled address, and the Gmail address only to fill in where PayPal sends the receipt.
     // Both go after the #, so they are never sent to a server with the page itself.
     const pay = phone => {
-      const go = new URL("pay.html#" + account + "/" + encodeURIComponent(box.name), location.href).href;
+      // The phone code leaves out the Gmail address, so the address stays short enough for it
+      const go = new URL("pay.html#" + account + (phone ? "" : "/" + encodeURIComponent(box.name)), location.href).href;
       const tab = phone ? null : window.open(go, "_blank");
       if (tab) tab.opener = null;
       waitForPayment(go, phone, !!tab);

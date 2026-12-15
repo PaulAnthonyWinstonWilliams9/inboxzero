@@ -1,7 +1,8 @@
-// Draws a QR code for a web address of up to 106 characters. No outside service sees the address.
+// Draws a QR code for a web address of up to 134 characters. No outside service sees the address.
 (function () {
-  // size 5 and size 6 codes, medium error correction: modules, data bytes per block, blocks, check bytes per block, alignment centre
-  const KINDS = [{ n: 37, data: 43, blocks: 2, ec: 24, mid: 30 }, { n: 41, data: 27, blocks: 4, ec: 16, mid: 34 }];
+  // size 5 and size 6 codes: modules, data bytes per block, blocks, check bytes per block, alignment centre, error correction
+  // (lvl 0 = medium, used when the address fits; lvl 1 = low, for longer addresses such as the payment page's)
+  const KINDS = [{ n: 37, data: 43, blocks: 2, ec: 24, mid: 30, lvl: 0 }, { n: 41, data: 27, blocks: 4, ec: 16, mid: 34, lvl: 0 }, { n: 41, data: 68, blocks: 2, ec: 18, mid: 34, lvl: 1 }];
   const EXP = [], LOG = [];
   for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 285; }
   const mul = (a, b) => a && b ? EXP[(LOG[a] + LOG[b]) % 255] : 0;
@@ -31,9 +32,10 @@
     for (let i = 0; i < N; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
     for (const [r, c] of [[3, 3], [3, N - 4], [N - 4, 3]]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = Math.max(Math.abs(x), Math.abs(y)); set(r + y, c + x, d !== 2 && d !== 4); }
     for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) set(k.mid + y, k.mid + x, Math.max(Math.abs(x), Math.abs(y)) !== 1);
-    const format = mask => { // medium correction is 00, so the five bits are just the mask number
-      let d = mask << 10; for (let i = 4; i >= 0; i--) if (d >> (i + 10) & 1) d ^= 0x537 << i;
-      const f = (mask << 10 | d) ^ 0x5412, bit = i => f >> i & 1;
+    const format = mask => { // five bits: the correction level (medium 00, low 01), then the mask number
+      const five = k.lvl << 3 | mask;
+      let d = five << 10; for (let i = 4; i >= 0; i--) if (d >> (i + 10) & 1) d ^= 0x537 << i;
+      const f = (five << 10 | d) ^ 0x5412, bit = i => f >> i & 1;
       for (let i = 0; i < 6; i++) { set(i, 8, bit(i)); set(8, 5 - i, bit(9 + i)); }
       set(7, 8, bit(6)); set(8, 8, bit(7)); set(8, 7, bit(8));
       for (let i = 0; i < 8; i++) set(8, N - 1 - i, bit(i));

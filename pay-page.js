@@ -16,8 +16,10 @@
     if (!r.ok) throw new Error("payment service: " + r.status);
     return r.json();
   }
+  let finished = false;
   function done(title, text) {
-    $("buttons").replaceChildren(); $("pay-help").hidden = true;
+    if (finished) return; finished = true;
+    $("buttons").replaceChildren(); $("pay-help").hidden = $("pay-phone").hidden = $("pay-qr").hidden = true;
     $("pay-pic").src = "mascot-happy.svg"; $("pay-title").textContent = title; say(text);
     const back = document.createElement("p"); back.className = "pay-ok";
     back.textContent = "Go back to your InboxZero page. It unlocks by itself in a few seconds, and you can close this one. Paid on your phone? The page on your computer unlocks too.";
@@ -58,9 +60,25 @@
         },
         onCancel: () => say("Nothing was paid. You can try again whenever you like."),
         onError: () => say("PayPal couldn’t take the payment, and nothing was charged. Please try again in a moment." + contact, true)
-      }).render("#buttons").then(() => { $("pay-help").hidden = false; }, () => say("PayPal’s buttons couldn’t load, and nothing was charged. Please reload this page." + contact, true));
+      }).render("#buttons").then(() => { $("pay-help").hidden = false; $("pay-phone").hidden = matchMedia("(pointer:coarse)").matches; }, () => say("PayPal’s buttons couldn’t load, and nothing was charged. Please reload this page." + contact, true));
     };
     document.head.append(sdk);
   }
+
+  // Third way: pay on a phone. The code opens this same page there (without the Gmail address, to keep the code small),
+  // and this page waits and shows when the payment has gone through.
+  $("pay-phone").onclick = () => {
+    const box = $("pay-qr"), go = location.origin + location.pathname + "#" + account;
+    $("pay-phone").hidden = true; box.hidden = false;
+    const p = document.createElement("p"); p.textContent = "Point your phone’s camera at this code and tap the link. Pay on your phone by card or with PayPal. This page shows when it’s done.";
+    try { box.replaceChildren(p, window.qrCode(go, "Code that opens this payment page on your phone")); } catch { p.textContent = "The code couldn’t be made. Please pay on this page instead."; box.replaceChildren(p); return; }
+    const wait = async () => {
+      for (let i = 0; i < 300 && !finished; i++) { // about 20 minutes
+        await new Promise(ok => setTimeout(ok, 4000));
+        try { if (!finished && (await service("/paid", { account })).paid) return done("Payment received. Thank you!", "The full clean-up is now open for your Gmail address."); } catch {}
+      }
+    };
+    wait();
+  };
   start();
 })();
