@@ -105,9 +105,13 @@
     if (ready) {
       const frame = h("iframe", { class: "pay-frame", title: "Payment: pay by card or with PayPal", allow: "payment",
         src: PAY + "/pay#" + account + "/" + encodeURIComponent(box.name) });
-      dialog(title, intro && h("p", {}, intro), frame,
+      // The free try comes first and is easy to see. When it has been used, say so instead of hiding it.
+      const free = !trial ? null : freeLeft()
+        ? h("div", { class: "free-pick" }, h("p", {}, h("b", {}, "Try it free first. "), `One clean-up of up to ${emails(freeLeft())}, no payment.`), btn("Use the free try", "big", close))
+        : h("p", { class: "free-pick" }, h("b", {}, "This Gmail address has used its free try. "), "Pay below to clear as much as you like.");
+      dialog(title, intro && h("p", {}, intro), free, frame,
         h("p", { class: "fine" }, `For ${box.name}. When you’ve paid, this window closes by itself and your mailbox is ready.`),
-        acts(btn(trial && freeLeft() ? "Use the free try" : "Not now", "quiet", close)));
+        acts(btn("Not now", "quiet", close)));
       waitForPayment(frame);
       return;
     }
