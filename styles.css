@@ -354,3 +354,10 @@ body:has(#view-home:not([hidden])) .top{background:var(--sent);box-shadow:0 0 0 
 .pay-qr{background:var(--wash);border-radius:12px;padding:1rem;margin:0 0 1rem}
 .pay-qr p{margin:0 0 .8rem}
 .pay-card .fine{margin:.6rem 0}
+/* the payment page inside the clean-up page's window */
+.in-frame body{background:var(--sheet);min-height:0}
+.in-frame .top{display:none}
+.in-frame .paypage{padding:0}
+.in-frame .pay-card{padding:0 .25rem .5rem;box-shadow:none;max-width:none}
+.in-frame .pay-pic{max-height:5.5rem}
+.pay-frame{display:block;width:100%;height:36rem;border:0;background:var(--sheet)}

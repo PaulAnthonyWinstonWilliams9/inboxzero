@@ -1,5 +1,7 @@
 // InboxZero's payment service (a Cloudflare Worker). It never sees an email, a Gmail sign-in or a card.
 // The page sends "account": a scrambled version (SHA-256) of the Gmail address the payment is for.
+//   GET  /pay                the payment page (pay.html from the site), served from here so that the clean-up page can show it in a
+//                            window over itself while PayPal's buttons stay walled off from the Gmail connection on that page
 //   GET  /                   is it set up, pretend or real money, and the public PayPal client ID that pay.html shows its buttons with
 //   POST /paid    {account}  has this account paid
 //   POST /start   {account, by}  make a PayPal order, answer with PayPal's payment page. by: "card" shows the card form first.
@@ -73,6 +75,19 @@ async function finish(env, order) {
   return { paid: true, account };
 }
 
+// pay.html from the site, with a <base> so its pictures, styles and scripts still come from the site
+async function payPage(env) {
+  const site = new URL(env.SITE).origin;
+  const r = await fetch(env.SITE + "pay.html", { cf: { cacheTtl: 300 } });
+  if (!r.ok) return new Response("The payment page couldn’t be loaded. Please try again in a moment.", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  const html = (await r.text()).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/g, "").replace("<head>", `<head><base href="${env.SITE}">`);
+  const csp = [`default-src 'self'`, `script-src 'self' ${site} https://*.paypal.com https://*.paypalobjects.com`, `style-src 'unsafe-inline' ${site}`,
+    `img-src data: ${site} https://*.paypal.com https://*.paypalobjects.com`, `font-src ${site}`, `connect-src 'self' https:`, `frame-src https://*.paypal.com`,
+    `child-src https://*.paypal.com`, `base-uri ${site}`, `form-action 'self' https://*.paypal.com`, `frame-ancestors ${site}`].join("; ");
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": csp, "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache" } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), site = new URL(env.SITE).origin;
@@ -80,9 +95,11 @@ export default {
     const say = (data, status = 200) => Response.json(data, { status, headers });
     const ready = !!(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+    if (request.method === "GET" && url.pathname === "/pay") return payPage(env);
     if (request.method === "GET" && url.pathname === "/") return say({ service: "InboxZero payments", ready, money: env.PAYPAL_MODE === "live" ? "real" : "pretend", price: env.PRICE, currency: env.CURRENCY, clientId: env.PAYPAL_CLIENT_ID || "" });
     if (request.method !== "POST") return say({ error: "not-found" }, 404);
-    if (request.headers.get("Origin") !== site) return say({ error: "wrong-site" }, 403);
+    // the site itself, or the payment page served from here
+    if (request.headers.get("Origin") !== site && request.headers.get("Origin") !== url.origin) return say({ error: "wrong-site" }, 403);
     const body = await request.json().catch(() => null) || {};
     try {
       if (url.pathname === "/paid" || url.pathname === "/start") {

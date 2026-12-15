@@ -1,4 +1,5 @@
-/* InboxZero's payment page. It is opened from the clean-up page in a new tab (or on a phone by QR code), with the
+/* InboxZero's payment page. The clean-up page shows it in a window over itself (served by the payment service at /pay, a
+   different address, so PayPal's buttons can't reach the Gmail connection), or a phone opens it by QR code, with the
    scrambled Gmail address after the #. It has no access to Gmail. PayPal's own buttons run here, including the
    "Debit or Credit Card" button, which shows a card form on this page without a PayPal login.
    The payment service (service/pay.js) makes the order and checks the money arrived; the clean-up page then unlocks by itself. */
@@ -7,6 +8,14 @@
   let email = ""; try { email = decodeURIComponent(sent); } catch {}
   if (!/^[^@\s]{1,64}@[^@\s]{1,190}$/.test(email)) email = ""; // only to fill in PayPal's form, so the receipt goes there
   const $ = id => document.getElementById(id), msg = $("pay-msg");
+  // Inside the clean-up page's window: tell it when the payment is through and how tall this page is. Only the site may listen.
+  const framed = window.parent !== window, site = new URL(document.baseURI).origin;
+  const tell = data => { if (framed) window.parent.postMessage({ inboxzero: data }, site); };
+  if (framed) {
+    document.documentElement.classList.add("in-frame");
+    for (const a of document.querySelectorAll("a[href]")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    new ResizeObserver(() => tell({ height: Math.ceil(document.documentElement.getBoundingClientRect().height) })).observe(document.body);
+  }
   const say = (text, bad) => { msg.textContent = text; msg.classList.toggle("pay-bad", !!bad); };
   const contact = C.contactEmail ? ` If it keeps happening, write to ${C.contactEmail}.` : "";
   if (C.price) $("pay-price").textContent = C.price;
@@ -21,6 +30,7 @@
     if (finished) return; finished = true;
     $("buttons").replaceChildren(); $("pay-help").hidden = $("pay-phone").hidden = $("pay-qr").hidden = true;
     $("pay-pic").src = "mascot-happy.svg"; $("pay-title").textContent = title; say(text);
+    if (framed) return tell({ paid: true });
     const back = document.createElement("p"); back.className = "pay-ok";
     back.textContent = "Go back to your InboxZero page. It unlocks by itself in a few seconds, and you can close this one. Paid on your phone? The page on your computer unlocks too.";
     msg.after(back);
