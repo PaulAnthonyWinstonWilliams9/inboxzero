@@ -7,7 +7,7 @@
     ["social", "Social", "Alerts from social networks"],
     ["spam", "Spam", "Junk caught by Gmail. Don’t reply or click links in it"],
     ["archived", "Archived", "Kept, but no longer in your inbox"],
-    ["trash", "Trash", "Still using space until it’s emptied"]
+    ["trash", "Trash", "Gmail deletes these for good after 30 days"]
   ];
   const NAME = Object.fromEntries(CATS.map(c => [c[0], c[1]]));
   const n = x => x.toLocaleString("en"), emails = x => `${n(x)} ${x === 1 ? "email" : "emails"}`;
@@ -63,7 +63,7 @@
   function contactUs(title, text) {
     if (!contactEmail) return null;
     const body = `What I was doing:\n\n\nThe message I saw:\n${title}\n${text}`;
-    return h("p", { class: "fine" }, "Still stuck? ", h("a", { href: `mailto:${contactEmail}?subject=${encodeURIComponent("Problem with InboxZero")}&body=${encodeURIComponent(body)}` }, "Contact us"), ` at ${contactEmail}`, /@example\.com$/.test(contactEmail) && " (example address)");
+    return h("p", { class: "fine" }, "Still stuck? ", h("a", { href: `mailto:${contactEmail}?subject=${encodeURIComponent("Problem with SweepBox")}&body=${encodeURIComponent(body)}` }, "Contact us"), ` at ${contactEmail}`, /@example\.com$/.test(contactEmail) && " (example address)");
   }
   function problem(title, e) {
     const again = e.code === "expired", text = e.code ? e.message : "Something unexpected went wrong. Please try again.";
@@ -166,7 +166,7 @@
     locked = true; dialog("Checking your payment", h("p", { role: "status" }, "This takes a few seconds. Please keep this page open."));
     let r = null; try { r = await payService("/finish", { order }); } catch {}
     locked = false;
-    if (r && r.paid) { tidy(); dialog("Payment received. Thank you!", cheer(), h("p", {}, "Go back to the InboxZero page where you were cleaning. It unlocks by itself in a few seconds, and you can close this one."), h("p", { class: "fine" }, "Closed that page? Connect Gmail here instead. You won’t pay again."), acts(btn("Connect Gmail here", "", () => connect(false)), btn("Close this page", "primary", () => { window.close(); close(); }))); }
+    if (r && r.paid) { tidy(); dialog("Payment received. Thank you!", cheer(), h("p", {}, "Go back to the SweepBox page where you were cleaning. It unlocks by itself in a few seconds, and you can close this one."), h("p", { class: "fine" }, "Closed that page? Connect Gmail here instead. You won’t pay again."), acts(btn("Connect Gmail here", "", () => connect(false)), btn("Close this page", "primary", () => { window.close(); close(); }))); }
     else if (r && r.why === "not-approved") cancelled();
     else {
       const title = r && r.why === "pending" ? "PayPal is still checking the payment" : "We couldn’t confirm the payment yet", text = r && r.why === "pending" ? "This can take a while with some ways of paying. Please don’t pay again." : "Please don’t pay again yet. Check again in a moment.";
@@ -192,15 +192,13 @@
     try { GmailMailbox.connect(clientId, { free }); } catch (e) { problem("Gmail wasn’t connected", e); }
   }
 
-  // Back from Google: carry straight on with the scan, or with emptying the Trash if that's what the trip was for.
+  // Back from Google: carry straight on with the scan.
   async function comeBack() {
     const r = GmailMailbox.returned(clientId);
     if (!r) return;
     trial = !!r.note.free;
-    if (r.error) return problem(r.note.purge ? "Nothing was deleted" : "Gmail wasn’t connected", r.error);
-    if (!await start(r.box) || !r.note.purge) return;
-    if (histKey !== r.note.purge) return dialog("Nothing was deleted", h("p", {}, "That was a different Google account. You’re now looking at that account’s mailbox."), acts(btn("Close", "primary", close)));
-    if (mail.some(m => m.cat === "trash")) emptyTrash();
+    if (r.error) return problem("Gmail wasn’t connected", r.error);
+    await start(r.box);
   }
 
   async function start(b) {
@@ -231,14 +229,14 @@
     resetSubs(); box = null; mail = []; picked.clear(); history = []; histKey = null; $("account-name").textContent = ""; show("home");
     if (b.sample) return;
     failed
-      ? dialog("Access may still be on", h("p", {}, "Your mailbox is cleared from this page, but Google didn’t confirm that access was removed. You can remove InboxZero yourself in your Google Account, under third-party connections."), acts(btn("Close", "primary", close)))
-      : dialog("Disconnected", h("p", {}, "InboxZero no longer has access to your Gmail."), acts(btn("Close", "primary", close)));
+      ? dialog("Access may still be on", h("p", {}, "Your mailbox is cleared from this page, but Google didn’t confirm that access was removed. You can remove SweepBox yourself in your Google Account, under third-party connections."), acts(btn("Close", "primary", close)))
+      : dialog("Disconnected", h("p", {}, "SweepBox no longer has access to your Gmail."), acts(btn("Close", "primary", close)));
   };
 
   /* ---------- filters ---------- */
   const filtered = () => +$("f-age").value || +$("f-size").value || $("f-att").checked || sender;
   function matches(m) {
-    if (m.cat === "trash") return false; // Trash is only ever emptied as a whole
+    if (m.cat === "trash") return false; // emails already in the Trash are left for Gmail to delete
     return m.age >= +$("f-age").value && m.size >= +$("f-size").value && (!$("f-att").checked || m.att) && (!$("f-star").checked || !m.starred) && (!sender || sender.has(m.id));
   }
   function resetFilters() { $("filters").reset(); sender = null; $("f-msg").textContent = ""; }
@@ -272,12 +270,11 @@
       const nums = [h("span", { class: "num" }, h("b", {}, n(list.length)), list.length !== total && h("small", {}, `of ${n(total)}`)), h("span", { class: "num" }, size(sum(list)))];
       const hover = { onmouseenter: () => hint(cat), onmouseleave: () => hint() };
       if (isTrash) return h("li", hover, h("div", { class: "row off" },
-        h("span", { class: "name" }, btn("Empty", "quiet", emptyTrash), colour(cat), label), nums));
+        h("span", { class: "name" }, colour(cat), label), nums));
       const box_ = h("input", { type: "checkbox", checked: on, disabled: !list.length, onchange: e => { e.target.checked ? picked.add(cat) : picked.delete(cat); render(); } });
       box_.dataset.cat = cat;
       return h("li", hover, h("label", { class: "row" + (on ? " on" : "") + (list.length ? "" : " off") }, h("span", { class: "name" }, box_, colour(cat), label), nums));
     }));
-    $("rows").querySelector(".btn").disabled = !all.trash.length;
     if (focus) $("rows").querySelector(`[data-cat=${focus}]`)?.focus();
 
     const sel = tab === "subs" ? subsMail([...subsPicked]) : selection(), selG = group(sel), usable = CATS.filter(c => hit[c[0]].length), count = usable.filter(c => picked.has(c[0])).length;
@@ -336,7 +333,7 @@
     };
     update(); dlg.scrollTop = 0;
     dialog("Look it over", asked > sel.length && h("p", { class: "free-cut" }, `You picked ${emails(asked)}. Your free try covers the oldest ${n(sel.length)} of them, and the rest stay where they are.`), trial && h("p", {}, h("strong", {}, "This is your one free clean-up."), " Undo puts the emails back, but doesn’t give you another free go."), parts, h("p", { class: "fine" }, "Untick any email you want to keep."), listEl,
-      h("p", {}, "They’ll wait in your Gmail Trash for up to 30 days, then Gmail deletes them for good. The space comes back at that point, or sooner if you empty the Trash."),
+      h("p", {}, "They’ll wait in your Gmail Trash for up to 30 days, then Gmail deletes them for good. The space comes back at that point."),
       acts(btn("Go back", "", close), go));
     more();
   }
@@ -366,7 +363,7 @@
     if (error) return problem(done ? `Stopped after ${emails(done)}` : "Nothing was moved", error);
     if (!done) return close();
     dialog(`${emails(done)} moved to Trash`, done === list.length && cheer(),
-      h("p", {}, done < list.length ? `You stopped early, so ${emails(list.length - done)} stayed where they were.` : `That’s about ${size(sum(moved))}. It still counts towards your storage until the Trash is emptied.`),
+      h("p", {}, done < list.length ? `You stopped early, so ${emails(list.length - done)} stayed where they were.` : `That’s about ${size(sum(moved))}. It still counts towards your storage until Gmail deletes it from the Trash, within 30 days.`),
       acts(btn("Undo", "", () => restore(entry)), btn("Done", "primary", close)));
   }
 
@@ -381,29 +378,6 @@
     dialog(`${emails(done)} put back`, h("p", {}, "They’re where they were before."), acts(btn("Done", "primary", close)));
   }
 
-  function emptyTrash() {
-    if (!box.canPurge) return dialog("Empty the Trash?", h("p", {}, "Deleting for good needs one extra permission from Google. We’ll take you to Google’s page and bring you straight back."),
-      h("p", {}, "Your mailbox is then scanned again, and you confirm before anything is deleted. Undo for earlier clean-ups ends when you leave this page."),
-      acts(btn("Go back", "", close), btn("Continue to Google", "primary", () => { try { box.allowPurge({ free: trial, purge: histKey }); } catch (e) { problem("Nothing was deleted", e); } })));
-    const list = mail.filter(m => m.cat === "trash"), go = btn(`Delete ${emails(list.length)} for good`, "danger", async () => {
-      go.disabled = true;
-      const gone = new Set();
-      const { done, error } = await inParts("Emptying Trash", list, p => box.purge(p), p => p.forEach(m => gone.add(m)));
-      if (done) {
-        mail = mail.filter(m => !gone.has(m)); 
-        for (const [e, l] of undo) { const rest = l.filter(m => !gone.has(m)); rest.length ? undo.set(e, rest) : undo.delete(e); }
-        history.unshift({ at: Date.now(), what: "Trash", count: done, bytes: sum([...gone]), state: "emptied" }); saveHistory();
-      }
-      render();
-      if (error) return problem(done ? `Stopped after ${emails(done)}` : "Nothing was deleted", error);
-      if (!done) return close();
-      dialog("Trash emptied", done === list.length && cheer(), h("p", {}, `${emails(done)} deleted. About ${size(sum([...gone]))} is free again, though Google can take a while to show it.`), acts(btn("Done", "primary", close)));
-    });
-    go.disabled = true;
-    dialog("Empty the Trash?", h("p", {}, `This deletes ${emails(list.length)}, about ${size(sum(list))}. Nobody can bring them back, including Google.`),
-      h("label", { class: "agree" }, h("input", { type: "checkbox", onchange: e => { go.disabled = !e.target.checked; } }), "I understand this can’t be undone"),
-      acts(btn("Go back", "", close), go));
-  }
 
   /* ---------- unsubscribe ---------- */
   const senders = x => `${n(x)} ${x === 1 ? "sender" : "senders"}`;

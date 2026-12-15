@@ -1,4 +1,4 @@
-/* InboxZero's payment page. The clean-up page shows it in a window over itself (served by the payment service at /pay, a
+/* SweepBox's payment page. The clean-up page shows it in a window over itself (served by the payment service at /pay, a
    different address, so PayPal's buttons can't reach the Gmail connection), or a phone opens it by QR code, with the
    scrambled Gmail address after the #. It has no access to Gmail. PayPal's own buttons run here, including the
    "Debit or Credit Card" button, which shows a card form on this page without a PayPal login.
@@ -32,12 +32,12 @@
     $("pay-pic").src = "mascot-happy.svg"; $("pay-title").textContent = title; say(text);
     if (framed) return tell({ paid: true });
     const back = document.createElement("p"); back.className = "pay-ok";
-    back.textContent = "Go back to your InboxZero page. It unlocks by itself in a few seconds, and you can close this one. Paid on your phone? The page on your computer unlocks too.";
+    back.textContent = "Go back to your SweepBox page. It unlocks by itself in a few seconds, and you can close this one. Paid on your phone? The page on your computer unlocks too.";
     msg.after(back);
   }
 
   async function start() {
-    if (!PAY || !/^[0-9a-f]{64}$/.test(account)) return say("Please open this page from InboxZero, with the Pay button after your scan, so the payment goes to the right Gmail address.", true);
+    if (!PAY || !/^[0-9a-f]{64}$/.test(account)) return say("Please open this page from SweepBox, with the Pay button after your scan, so the payment goes to the right Gmail address.", true);
     let info;
     try { info = await service("/"); } catch { return say("The payment service didn’t answer, and nothing was charged. Please reload this page in a moment." + contact, true); }
     if (!info.ready || !info.clientId) return say("Payments aren’t switched on yet, so nothing can be charged today.", true);
@@ -65,7 +65,7 @@
           let r = null;
           for (let i = 0; i < 3 && !(r && r.paid); i++) { try { r = await service("/finish", { order: data.orderID || order }); } catch { await new Promise(ok => setTimeout(ok, 2000)); } }
           if (r && r.paid) return done("Payment received. Thank you!", "The full clean-up is now open for your Gmail address.");
-          if (r && r.why === "pending") return say("PayPal is still checking the payment. Please don’t pay again. Your InboxZero page unlocks by itself when it’s through.");
+          if (r && r.why === "pending") return say("PayPal is still checking the payment. Please don’t pay again. Your SweepBox page unlocks by itself when it’s through.");
           say(`We couldn’t confirm the payment yet. Please don’t pay again. Reload this page in a moment.${contact} PayPal order: ${data.orderID || order}`, true);
         },
         onCancel: () => say("Nothing was paid. You can try again whenever you like."),

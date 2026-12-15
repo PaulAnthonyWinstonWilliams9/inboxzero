@@ -1,4 +1,4 @@
-// InboxZero's payment service (a Cloudflare Worker). It never sees an email, a Gmail sign-in or a card.
+// SweepBox's payment service (a Cloudflare Worker). It never sees an email, a Gmail sign-in or a card.
 // The page sends "account": a scrambled version (SHA-256) of the Gmail address the payment is for.
 //   GET  /pay                the payment page (pay.html from the site), served from here so that the clean-up page can show it in a
 //                            window over itself while PayPal's buttons stay walled off from the Gmail connection on that page
@@ -41,17 +41,17 @@ async function paypal(env, path, { method = "POST", body, headers } = {}) {
 const FIRST = { card: "GUEST_CHECKOUT", paypal: "LOGIN" }; // which page PayPal opens with
 async function start(env, account, by, email) {
   if (await list(env, account)) return { paid: true };
-  const unit = { custom_id: account, description: "InboxZero full clean-up, one Gmail address", amount: { currency_code: env.CURRENCY, value: env.PRICE } };
+  const unit = { custom_id: account, description: "SweepBox full clean-up, one Gmail address", amount: { currency_code: env.CURRENCY, value: env.PRICE } };
   if (by === "buttons") {
     const r = await paypal(env, "/v2/checkout/orders", { headers: { "PayPal-Request-Id": crypto.randomUUID() }, body: { intent: "CAPTURE", purchase_units: [unit], ...(email ? { payer: { email_address: email } } : {}),
-      application_context: { brand_name: "InboxZero", shipping_preference: "NO_SHIPPING", user_action: "PAY_NOW" } } });
+      application_context: { brand_name: "SweepBox", shipping_preference: "NO_SHIPPING", user_action: "PAY_NOW" } } });
     if (!r.ok || !r.data.id) throw new Error("PayPal did not make an order: " + r.status + " " + (r.data.name || ""));
     return { paid: false, order: r.data.id };
   }
   const r = await paypal(env, "/v2/checkout/orders", { headers: { "PayPal-Request-Id": crypto.randomUUID() }, body: {
     intent: "CAPTURE",
     purchase_units: [unit],
-    payment_source: { paypal: { experience_context: { brand_name: "InboxZero", user_action: "PAY_NOW", landing_page: Object.hasOwn(FIRST, by) ? FIRST[by] : "NO_PREFERENCE", shipping_preference: "NO_SHIPPING",
+    payment_source: { paypal: { experience_context: { brand_name: "SweepBox", user_action: "PAY_NOW", landing_page: Object.hasOwn(FIRST, by) ? FIRST[by] : "NO_PREFERENCE", shipping_preference: "NO_SHIPPING",
       return_url: env.SITE + "?pay=done", cancel_url: env.SITE + "?pay=cancelled" } } } } });
   const link = (r.data.links || []).find(l => l.rel === "payer-action" || l.rel === "approve");
   if (!r.ok || !link) throw new Error("PayPal did not make an order: " + r.status + " " + (r.data.name || ""));
@@ -98,7 +98,7 @@ export default {
     const ready = !!(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (request.method === "GET" && url.pathname === "/pay") return payPage(env);
-    if (request.method === "GET" && url.pathname === "/") return say({ service: "InboxZero payments", ready, money: env.PAYPAL_MODE === "live" ? "real" : "pretend", price: env.PRICE, currency: env.CURRENCY, clientId: env.PAYPAL_CLIENT_ID || "" });
+    if (request.method === "GET" && url.pathname === "/") return say({ service: "SweepBox payments", ready, money: env.PAYPAL_MODE === "live" ? "real" : "pretend", price: env.PRICE, currency: env.CURRENCY, clientId: env.PAYPAL_CLIENT_ID || "" });
     if (request.method !== "POST") return say({ error: "not-found" }, 404);
     // the site itself, or the payment page served from here
     if (!ours.includes(from) && from !== url.origin) return say({ error: "wrong-site" }, 403);

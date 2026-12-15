@@ -2,7 +2,6 @@
 // The access token is held in memory only. It is never saved or sent anywhere except Google.
 (function () {
   const MODIFY = "https://www.googleapis.com/auth/gmail.modify";
-  const FULL = "https://mail.google.com/"; // asked for only when someone empties their Trash
   const API = "https://gmail.googleapis.com/gmail/v1/users/me/";
   const SIZES = ["50K", "200K", "1M", "5M", "10M"], TYPICAL = [18e3, 95e3, 45e4, 23e5, 7e6, 15e6];
   const AGES = ["6m", "1y", "2y", "5y"];
@@ -39,7 +38,7 @@
     if (p.has("error")) return { note, error: fail("denied", "Google did not give access, so nothing was connected.") };
     const given = (p.get("scope") || "").split(" ");
     if (!note.scope.split(" ").every(s => given.includes(s))) return { note, error: fail("denied", "Gmail access was left unticked on Google’s page. Try again and tick the Gmail box.") };
-    return { note, token: p.get("access_token"), full: given.includes(FULL) };
+    return { note, token: p.get("access_token") };
   })();
 
   // What a sender's own headers say about how to unsubscribe.
@@ -68,8 +67,8 @@
     // Goes to Google. note is handed back by returned() when the person comes back.
     connect: (clientId, note) => leaveForGoogle(clientId, MODIFY, note),
     // null on an ordinary visit, otherwise { note, error } or { note, box }
-    returned: clientId => answer && { note: answer.note, error: answer.error, box: answer.token && GmailMailbox.open(clientId, answer.token, answer.full) },
-    open(clientId, token, full) {
+    returned: clientId => answer && { note: answer.note, error: answer.error, box: answer.token && GmailMailbox.open(clientId, answer.token) },
+    open(clientId, token) {
       let email = "";
 
       async function api(path, { method = "GET", body, signal } = {}) {
@@ -197,9 +196,6 @@
           }
           return "page";
         },
-        canPurge: full,
-        allowPurge: note => leaveForGoogle(clientId, MODIFY + " " + FULL, note, email),
-        purge: msgs => api("messages/batchDelete", { method: "POST", body: { ids: msgs.map(m => m.id) } }),
         disconnect: () => new Promise((ok, no) => {
           const t = setTimeout(() => no(new Error("timeout")), 8000);
           google.accounts.oauth2.initTokenClient({ client_id: clientId, scope: MODIFY, callback() {} });

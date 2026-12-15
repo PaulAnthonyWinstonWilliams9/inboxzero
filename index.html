@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>InboxZero: clean up your Gmail in bulk</title>
+<title>SweepBox: clean up your Gmail in bulk</title>
 <meta name="author" content="Paul A W Williams">
 <meta name="description" content="Clean up Gmail in bulk. Pick whole categories, look them over, and move thousands of emails to Trash together. Your email never passes through our servers.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -12,7 +12,7 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="./" id="brand"><img src="icon.svg" alt="" width="30" height="30">InboxZero</a>
+  <a class="brand" href="./" id="brand"><img src="icon.svg" alt="" width="30" height="30">SweepBox</a>
   <div class="top-right" id="account" hidden>
     <span id="account-name"></span>
     <button class="btn quiet" id="disconnect">Disconnect</button>
@@ -32,13 +32,13 @@
         <p class="fine">Connect Gmail scans your mailbox for free, and the full clean-up is $10, paid once. The free try is one clean-up of up to 700 emails, once per Gmail address. You sign in with Google, and we never see your password.</p>
         <p class="fine agree-line">By connecting, you agree to our <a href="terms.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a>.</p>
       </div>
-      <div class="hero-drive" id="show" role="group" aria-label="How InboxZero cleans Gmail, in five pictures">
+      <div class="hero-drive" id="show" role="group" aria-label="How SweepBox cleans Gmail, in five pictures">
         <ul class="slides" id="slides" tabindex="0" aria-label="Pictures, scroll sideways">
-          <li class="slide"><div class="stand"><img src="mascot-full.svg" alt="Dusty, the InboxZero mascot: a worried envelope beside a tall pile of mail" width="220" height="204"><p><strong>This is Dusty.</strong> Your Gmail is packed with years of old email.</p></div><div class="drive" data-scene="full" role="img"></div></li>
+          <li class="slide"><div class="stand"><img src="mascot-full.svg" alt="Dusty, the SweepBox mascot: a worried envelope beside a tall pile of mail" width="220" height="204"><p><strong>This is Dusty.</strong> Your Gmail is packed with years of old email.</p></div><div class="drive" data-scene="full" role="img"></div></li>
           <li class="slide"><div class="stand"><img src="mascot-pick.svg" alt="Dusty ticking a checklist" width="220" height="204"><p><strong>Pick in bulk</strong> One tick can pick thousands of old emails. They’re the striped blocks.</p></div><div class="drive" data-scene="pick" role="img"></div></li>
           <li class="slide"><div class="stand"><img src="mascot-trash.svg" alt="Dusty tossing mail into a bin" width="220" height="204"><p><strong>Move them all at once</strong> They wait in Trash for up to 30 days, so you can change your mind.</p></div><div class="drive" data-scene="trash" role="img"></div></li>
           <li class="slide"><div class="stand"><img src="mascot-stop.svg" alt="Dusty holding up a no-more-mail sign" width="220" height="204"><p><strong>Stop senders in bulk</strong> Pick as many mailing lists as you like and ask them to stop.</p></div><div class="drive" data-scene="stop" role="img"></div></li>
-          <li class="slide"><div class="stand"><img src="mascot-happy.svg" alt="Dusty cheering" width="220" height="204"><p><strong>Start fresh</strong> Empty the Trash and the space is yours again.</p></div><div class="drive" data-scene="free" role="img"></div></li>
+          <li class="slide"><div class="stand"><img src="mascot-happy.svg" alt="Dusty cheering" width="220" height="204"><p><strong>Start fresh</strong> Gmail clears the Trash after 30 days, and the space is yours again.</p></div><div class="drive" data-scene="free" role="img"></div></li>
         </ul>
         <div class="show-nav"><div id="dots"></div><button class="btn quiet" id="show-play">Pause</button></div>
         <ul class="legend" id="legend-home"></ul>
@@ -74,7 +74,7 @@
         <li class="step">
           <div class="how-pic done"><img src="mascot-happy.svg" alt="Dusty cheering" width="220" height="204" loading="lazy"><div class="drive" id="drive-how" role="img" aria-label="A hard drive with space freed"></div></div>
           <h3>3. Review and clean up</h3>
-          <p>Keep any you want, then confirm once. The rest wait in your Gmail Trash for up to 30 days. Press Undo while the page is open, or empty the Trash to get the space back.</p>
+          <p>Keep any you want, then confirm once. The rest wait in your Gmail Trash for up to 30 days. Press Undo while the page is open. After 30 days Gmail deletes them for good and the space is yours again.</p>
         </li>
       </ol>
     </div>
@@ -103,7 +103,7 @@
         <h2 id="story-title">Why I made this</h2>
         <blockquote>
           <p class="say">I had too much email, and I wanted to start over with a clean inbox.</p>
-          <p>So I made InboxZero to clean up my own Gmail, and it did just that. I hope it gives you a fresh start too.</p>
+          <p>So I made SweepBox to clean up my own Gmail, and it did just that. I hope it gives you a fresh start too.</p>
         </blockquote>
         <p class="by">Paul A W Williams</p>
       </div>
@@ -203,12 +203,12 @@
 <footer class="foot">
   <div class="foot-in">
     <div class="foot-about">
-      <a class="brand" href="./"><img src="icon.svg" alt="" width="30" height="30">InboxZero</a>
+      <a class="brand" href="./"><img src="icon.svg" alt="" width="30" height="30">SweepBox</a>
       <p>Clear out old Gmail in bulk, leave mailing lists, and start over with a clean inbox.</p>
       <p><strong>Created by Paul A W Williams</strong></p>
     </div>
-    <nav class="foot-col" id="foot-nav" aria-label="About InboxZero">
-      <h2>InboxZero</h2>
+    <nav class="foot-col" id="foot-nav" aria-label="About SweepBox">
+      <h2>SweepBox</h2>
       <a href="#how">How it works</a>
       <a href="#price">Price</a>
       <a href="#story">Why I made this</a>
@@ -221,12 +221,12 @@
     </nav>
     <div class="foot-col">
       <h2>Contact</h2>
-      <a href="mailto:megabitzco@outlook.com?subject=InboxZero">megabitzco@outlook.com</a>
+      <a href="mailto:megabitzco@outlook.com?subject=SweepBox">megabitzco@outlook.com</a>
     </div>
   </div>
   <div class="foot-end">
     <p>© 2026 Paul A W Williams</p>
-    <p>InboxZero is an independent tool. It is not made or endorsed by Google. Gmail is a trademark of Google LLC.</p>
+    <p>SweepBox is an independent tool. It is not made or endorsed by Google. Gmail is a trademark of Google LLC.</p>
   </div>
 </footer>
 
