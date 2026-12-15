@@ -3,7 +3,8 @@
 //   GET  /                   is it set up, pretend or real money, and the public PayPal client ID that pay.html shows its buttons with
 //   POST /paid    {account}  has this account paid
 //   POST /start   {account, by}  make a PayPal order, answer with PayPal's payment page. by: "card" shows the card form first.
-//                 by: "buttons" is for PayPal's own buttons on pay.html: answers with the order number only
+//                 by: "buttons" is for PayPal's own buttons on pay.html: answers with the order number only.
+//                 email (optional) fills in PayPal's form, so the receipt goes to the Gmail address. Passed on to PayPal, never kept here
 //   POST /finish  {order}    take the payment, check it, remember the account
 const ACCOUNT = /^[0-9a-f]{64}$/, ORDER = /^[A-Z0-9]{10,30}$/;
 
@@ -36,11 +37,11 @@ async function paypal(env, path, { method = "POST", body, headers } = {}) {
 }
 
 const FIRST = { card: "GUEST_CHECKOUT", paypal: "LOGIN" }; // which page PayPal opens with
-async function start(env, account, by) {
+async function start(env, account, by, email) {
   if (await list(env, account)) return { paid: true };
   const unit = { custom_id: account, description: "InboxZero full clean-up, one Gmail address", amount: { currency_code: env.CURRENCY, value: env.PRICE } };
   if (by === "buttons") {
-    const r = await paypal(env, "/v2/checkout/orders", { headers: { "PayPal-Request-Id": crypto.randomUUID() }, body: { intent: "CAPTURE", purchase_units: [unit],
+    const r = await paypal(env, "/v2/checkout/orders", { headers: { "PayPal-Request-Id": crypto.randomUUID() }, body: { intent: "CAPTURE", purchase_units: [unit], ...(email ? { payer: { email_address: email } } : {}),
       application_context: { brand_name: "InboxZero", shipping_preference: "NO_SHIPPING", user_action: "PAY_NOW" } } });
     if (!r.ok || !r.data.id) throw new Error("PayPal did not make an order: " + r.status + " " + (r.data.name || ""));
     return { paid: false, order: r.data.id };
@@ -88,7 +89,8 @@ export default {
         if (!ACCOUNT.test(body.account)) return say({ error: "bad-request" }, 400);
         if (url.pathname === "/paid") return say({ paid: await list(env, body.account) });
         if (!ready) return say({ error: "not-ready" }, 503);
-        return say(await start(env, body.account, body.by));
+        const email = typeof body.email === "string" && body.email.length <= 254 && /^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s.]{2,}$/.test(body.email) ? body.email : "";
+        return say(await start(env, body.account, body.by, email));
       }
       if (url.pathname === "/finish") {
         if (!ORDER.test(body.order)) return say({ error: "bad-request" }, 400);

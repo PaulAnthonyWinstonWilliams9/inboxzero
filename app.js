@@ -99,9 +99,10 @@
   const WAYS = [["Card", "Any debit or credit card. You don’t need a PayPal account"], ["PayPal", "With your PayPal account, if you have one"]];
   function payScreen(title, intro) {
     const ready = payOn && box && !box.sample && account, msg = h("p", { role: "status" });
-    // The payment page gets only the scrambled address, after the # so it is never sent to any server with the page
+    // The payment page gets the scrambled address, and the Gmail address only to fill in where PayPal sends the receipt.
+    // Both go after the #, so they are never sent to a server with the page itself.
     const pay = phone => {
-      const go = new URL("pay.html#" + account, location.href).href;
+      const go = new URL("pay.html#" + account + "/" + encodeURIComponent(box.name), location.href).href;
       const tab = phone ? null : window.open(go, "_blank");
       if (tab) tab.opener = null;
       waitForPayment(go, phone, !!tab);
@@ -110,7 +111,7 @@
     ways[1].hidden = matchMedia("(pointer:coarse)").matches; // already on a phone
     dialog(title, intro && h("p", {}, intro), h("p", {}, `The full clean-up is ${price}, paid once for one Gmail address. There’s no subscription.`),
       !ready && h("ul", { class: "pay-ways" }, WAYS.map(([name, text]) => h("li", {}, h("b", {}, name), h("small", {}, text)))),
-      ready ? [h("div", { class: "pay-buttons" }, ways), msg, h("p", { class: "fine" }, `For ${box.name}. Our payment page opens in a new tab. Pay by card without a PayPal account, or with PayPal. Keep this page open, and it unlocks by itself when you’ve paid.`),
+      ready ? [h("div", { class: "pay-buttons" }, ways), msg, h("p", { class: "fine" }, `For ${box.name}. Our payment page opens in a new tab. Pay by card without a PayPal account, or with PayPal. The receipt goes to this Gmail address unless you change it there. Keep this page open, and it unlocks by itself when you’ve paid.`),
         acts(btn(trial && freeLeft() ? "Use the free try" : "Not now", "quiet", close))]
       : payOn ? [h("p", {}, "Connect your Gmail first, so the payment goes to the right address. You’ll see what can be cleared before you pay."), acts(btn("Close", "", close), btn("Connect Gmail", "primary", () => { close(); connect(false); }))]
       : [h("p", { class: "free-cut" }, "Payments aren’t open yet, so nothing can be charged today."), acts(btn("Close", "primary", close))]);
